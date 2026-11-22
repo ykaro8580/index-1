@@ -32,9 +32,13 @@
                 <span>Seu nome</span>
                 <input id="nome" autocomplete="name" maxlength="40">
             </label>
-            <label class="campo">
-                <span>Usuário</span>
-                <input id="usuario" autocomplete="username" autocapitalize="none" required>
+            <label class="campo" id="campo-email" hidden>
+                <span>E-mail</span>
+                <input id="email" type="email" autocomplete="email" autocapitalize="none">
+            </label>
+            <label class="campo" id="campo-usuario">
+                <span id="rotulo-usuario">Usuário</span>
+                <input id="usuario" autocomplete="username" autocapitalize="none" maxlength="20" required>
             </label>
             <label class="campo">
                 <span>Senha</span>
@@ -44,7 +48,9 @@
                 <span>Código de convite</span>
                 <input id="convite" autocomplete="off" autocapitalize="none">
             </label>
+            <p class="ajuda-migracao" id="ajuda-migracao" hidden>Informe o e-mail que quer vincular à conta antiga. Antes de concluir, o sistema precisa confirmar seu usuário e sua senha atuais.</p>
             <button class="principal" id="enviar" type="submit">Entrar</button>
+            <button class="trocar" id="migrar" type="button">Tenho uma conta antiga</button>
             <button class="trocar" id="trocar" type="button">Quero criar uma conta</button>
             <p class="msg" id="msg" role="alert"></p>
         </form>
@@ -56,23 +62,34 @@
 
 <script src="config.js"></script>
 <script src="pwa.js"></script>
-<script>
+<script type="module">
+import { migrarContaAntiga } from "./api.js";
+
 const $ = (id) => document.getElementById(id);
 let modo = "login";
 
-// sem cabeçalho Content-Type, o navegador não faz preflight e o Apps Script aceita
-async function chamar(dados) {
-    const r = await fetch(API, { method: "POST", body: JSON.stringify(dados) });
-    return r.json();
-}
-
 function aplicarModo() {
     const criando = modo === "cadastrar";
-    $("titulo").textContent = criando ? "Criar conta" : "Entrar";
-    $("enviar").textContent = criando ? "Criar conta" : "Entrar";
-    $("trocar").textContent = criando ? "Já tenho conta" : "Quero criar uma conta";
+    const migrando = modo === "migrar";
+    $("titulo").textContent = criando ? "Criar conta" : migrando ? "Associar conta antiga" : "Entrar";
+    const migracaoConfigurada = Boolean(window.INDEX_MIGRATION_API_URL);
+    $("enviar").textContent = criando ? "Criar conta" : migrando ? (migracaoConfigurada ? "Associar conta" : "Validação em preparação") : "Entrar";
+    $("trocar").textContent = criando ? "Já tenho conta" : migrando ? "Voltar para entrar" : "Quero criar uma conta";
     $("campo-nome").hidden = !criando;
+    $("campo-email").hidden = !migrando;
     $("campo-convite").hidden = !criando;
+    $("email").required = migrando;
+    $("usuario").required = true;
+    $("rotulo-usuario").textContent = migrando ? "Usuário antigo" : "Usuário";
+    $("migrar").hidden = criando || migrando;
+    $("ajuda-migracao").hidden = !migrando;
+    if (migrando && !migracaoConfigurada) {
+        $("ajuda-migracao").textContent = "A tela está pronta, mas o servidor de homologação ainda precisa ser configurado. Suas credenciais não serão enviadas ao endpoint atual.";
+    } else {
+        $("ajuda-migracao").textContent = "Informe o e-mail que quer vincular à conta antiga. O servidor confirmará seu usuário e senha, e você precisará verificar o e-mail antes de concluir.";
+    }
+    $("enviar").disabled = migrando && !migracaoConfigurada;
+    $("enviar").classList.toggle("preparando", migrando && !migracaoConfigurada);
     $("senha").autocomplete = criando ? "new-password" : "current-password";
     $("msg").textContent = "";
 }
@@ -85,43 +102,66 @@ function entrou(usuario) {
 }
 
 $("trocar").addEventListener("click", () => {
-    modo = modo === "login" ? "cadastrar" : "login";
+    modo = modo === "cadastrar" ? "login" : modo === "migrar" ? "login" : "cadastrar";
+    aplicarModo();
+});
+
+$("migrar").addEventListener("click", () => {
+    modo = "migrar";
     aplicarModo();
 });
 
 $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (API.startsWith("COLE")) {
-        $("msg").textContent = "Falta colar a URL do Apps Script no começo do código.";
-        return;
-    }
     $("enviar").disabled = true;
     $("disco").classList.add("carregando");
     $("msg").textContent = "";
     try {
-        const r = await chamar({ acao: modo, usuario: $("usuario").value, senha: $("senha").value, nome: $("nome").value, convite: $("convite").value });
+        let r;
+        const usuario = $("usuario").value.trim().toLowerCase();
+        const senha = $("senha").value;
+        if (modo === "migrar") {
+            r = await migrarContaAntiga({ email: $("email").value, usuario, senha });
+            if (r.ok) {
+                const sessaoLegada = await fetch(API, { method: "POST", body: JSON.stringify({ acao: "login", usuario, senha }) }).then((resposta) => resposta.json());
+                if (sessaoLegada.ok) {
+                    try { localStorage.setItem("token", sessaoLegada.token); } catch (erro) {}
+                    entrou(sessaoLegada.usuario);
+                    return;
+                }
+                modo = "login";
+                aplicarModo();
+                $("msg").textContent = "E-mail associado. Agora entre com seu usuário e senha antigos para continuar usando o site.";
+                return;
+            }
+        } else {
+            const dados = { acao: modo, usuario, senha, nome: $("nome").value, convite: $("convite").value };
+            r = await fetch(API, { method: "POST", body: JSON.stringify(dados) }).then((resposta) => resposta.json());
+            if (r.ok) {
+                try { localStorage.setItem("token", r.token); } catch (erro) {}
+            }
+        }
         if (!r.ok) throw new Error(r.erro);
-        try { localStorage.setItem("token", r.token); } catch (err) {}
         entrou(r.usuario);
     } catch (err) {
         $("msg").textContent = err.message || "Sem conexão com o servidor. Tente de novo.";
     } finally {
-        $("enviar").disabled = false;
+        $("enviar").disabled = modo === "migrar" && !window.INDEX_MIGRATION_API_URL;
         $("disco").classList.remove("carregando");
     }
 });
 
-// já tem sessão salva? entra direto
+// Mantém a sessão legada para que a tela atual do feed continue funcionando durante a associação.
 (async () => {
-    if (API.startsWith("COLE")) return;
     let token = null;
-    try { token = localStorage.getItem("token"); } catch (err) {}
+    try { token = localStorage.getItem("token"); } catch (erro) {}
     if (!token) return;
     try {
-        const r = await chamar({ acao: "eu", token });
+        const r = await fetch(API, { method: "POST", body: JSON.stringify({ acao: "eu", token }) }).then((resposta) => resposta.json());
         if (r.ok) entrou(r.usuario);
-    } catch (err) {}
+    } catch (erro) {}
 })();
+
 </script>
 </body>
 </html>

@@ -45,6 +45,7 @@ h1 { font-size:56px; margin-bottom:20px; }
 .principal:active, .postar:active, .novo:active, .tocar:active, .curtir:active, .acoes button:active { transform:translate(3px,3px); box-shadow:0 0 0 var(--preto); }
 button:disabled { opacity:.6; cursor:wait; }
 .msg { min-height:1.4em; margin-top:12px; font-weight:700; }
+.ajuda-migracao { margin:0 0 16px; font-size:14px; line-height:1.4; }
 
 /* campos */
 .campo { display:block; margin-bottom:16px; }
