@@ -1,0 +1,17 @@
+# Configuração local do clasp: contém o scriptId e não faz parte do site.
+.clasp.json
+
+# Arquivos de autenticação local do Google.
+.clasprc.json
+
+# Variáveis locais e dependências instaladas na máquina.
+.env
+.env.*
+node_modules/
+
+# Servidor temporário usado para visualizar a interface localmente.
+.preview-server.mjs
+
+# Source copies fetched from the connected Apps Script for local comparison.
+.gas-remote-review/
+.gas-pull-review.mjs

@@ -32,6 +32,10 @@
                 <span>Seu nome</span>
                 <input id="nome" autocomplete="name" maxlength="40">
             </label>
+            <label class="campo" id="campo-email">
+                <span>E-mail <small id="ajuda-email">(para contas sem e-mail, será solicitado no primeiro acesso)</small></span>
+                <input id="email" type="email" autocomplete="email" autocapitalize="none" maxlength="254">
+            </label>
             <label class="campo">
                 <span>Usuário</span>
                 <input id="usuario" autocomplete="username" autocapitalize="none" required>
@@ -73,6 +77,8 @@ function aplicarModo() {
     $("trocar").textContent = criando ? "Já tenho conta" : "Quero criar uma conta";
     $("campo-nome").hidden = !criando;
     $("campo-convite").hidden = !criando;
+    $("email").required = criando;
+    $("ajuda-email").textContent = criando ? '(obrigatório)' : '(para contas sem e-mail, será solicitado no primeiro acesso)';
     $("senha").autocomplete = criando ? "new-password" : "current-password";
     $("msg").textContent = "";
 }
@@ -99,8 +105,14 @@ $("form").addEventListener("submit", async (e) => {
     $("disco").classList.add("carregando");
     $("msg").textContent = "";
     try {
-        const r = await chamar({ acao: modo, usuario: $("usuario").value, senha: $("senha").value, nome: $("nome").value, convite: $("convite").value });
-        if (!r.ok) throw new Error(r.erro);
+        const r = await chamar({ acao: modo, usuario: $("usuario").value, senha: $("senha").value, email: $("email").value, nome: $("nome").value, convite: $("convite").value });
+        if (!r.ok) {
+            if (modo === "login" && r.emailNecessario) {
+                $("email").required = true;
+                $("email").focus();
+            }
+            throw new Error(r.erro);
+        }
         try { localStorage.setItem("token", r.token); } catch (err) {}
         entrou(r.usuario);
     } catch (err) {

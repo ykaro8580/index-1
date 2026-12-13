@@ -206,12 +206,23 @@ dialog { max-height:calc(100dvh - 32px); overflow:auto; }
 
 /* ---------- menu do topo (celular) e botão + ---------- */
 body { overflow-x:clip; }
-.menu { display:flex; align-items:center; gap:14px; }
-.menu-btn { display:none; }
+.menu { position:absolute; top:calc(100% + 4px); right:20px; z-index:8; display:none; min-width:170px; flex-direction:column; align-items:stretch; gap:6px; padding:12px; background:var(--papel); border:3px solid var(--preto); border-radius:10px; box-shadow:5px 5px 0 var(--preto); }
+.menu.aberto { display:flex; }
+.menu button { padding:8px 12px; background:transparent; border:2px solid transparent; border-radius:7px; font:800 16px 'Barlow Condensed', sans-serif; text-align:left; text-transform:uppercase; }
+.menu button:hover { background:#ffe1ce; border-color:var(--laranja); }
+.menu-btn { display:grid; place-items:center; width:48px; height:48px; flex:none; padding:4px; background:var(--creme) !important; border:3px solid var(--preto) !important; border-radius:50%; text-decoration:none !important; }
+.menu-btn img { display:block; width:34px; height:34px; border-radius:50%; object-fit:cover; }
+.nav-categorias { display:flex; width:min(720px, calc(100% - 32px)); justify-content:center; gap:clamp(14px, 5vw, 72px); margin:28px auto 14px; }
+.nav-categorias a { display:flex; min-width:140px; justify-content:center; align-items:center; padding:10px 24px; background:var(--preto); color:var(--creme); border:3px solid var(--preto); border-radius:999px; box-shadow:4px 4px 0 var(--laranja); font:800 18px 'Barlow Condensed', sans-serif; letter-spacing:.04em; text-decoration:none; text-transform:uppercase; transition:transform .12s, box-shadow .12s; }
+.nav-categorias a:hover { transform:translate(-1px,-1px); box-shadow:6px 6px 0 var(--laranja); }
+.nav-categorias img { display:none; }
+.nav-categorias a[aria-current="page"] { background:var(--laranja); color:var(--preto); box-shadow:4px 4px 0 var(--preto); }
 @media (max-width:700px) {
-    .menu-btn { display:inline-block; }
-    .menu { display:none; position:absolute; top:100%; left:0; right:0; flex-direction:column; align-items:flex-start; gap:14px; padding:16px 20px 20px; background:var(--laranja); border-bottom:4px solid var(--preto); }
-    .menu.aberto { display:flex; }
+    .nav-categorias { position:fixed; inset:auto 0 0; z-index:25; display:grid; width:auto; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:0; padding:8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); background:var(--papel); border-top:4px solid var(--preto); box-shadow:0 -4px 0 var(--laranja); }
+    .nav-categorias a { min-width:0; min-height:54px; flex-direction:column; gap:2px; padding:4px; background:transparent; color:#452b24; border:2px solid transparent; border-radius:10px; box-shadow:none; font:800 13px 'Barlow Condensed', sans-serif; letter-spacing:.04em; }
+    .nav-categorias img { display:block; width:27px; height:27px; object-fit:contain; }
+    .nav-categorias a:hover { transform:none; box-shadow:none; }
+    .nav-categorias a[aria-current="page"] { background:#ffe1ce; border-color:var(--laranja); color:var(--preto); box-shadow:2px 2px 0 var(--preto); }
 }
 main { padding-bottom:120px; }
 .fab { position:fixed; right:18px; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); z-index:30; width:62px; height:62px; padding:0; display:grid; place-items:center; background:var(--preto); color:var(--creme); border:4px solid var(--preto); border-radius:50%; box-shadow:5px 5px 0 var(--laranja); font:900 44px/1 'Barlow Condensed', sans-serif; transition:transform .15s, box-shadow .15s; }
@@ -220,4 +231,9 @@ main { padding-bottom:120px; }
 .fab-menu { position:fixed; right:18px; bottom:calc(96px + env(safe-area-inset-bottom, 0px)); z-index:30; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
 .fab-menu button { padding:10px 22px; background:var(--creme); color:var(--preto); border:3px solid var(--preto); border-radius:999px; box-shadow:4px 4px 0 var(--preto); font:800 18px 'Barlow Condensed', sans-serif; font-style:italic; text-transform:uppercase; letter-spacing:.05em; }
 .fab-menu button:active { transform:translate(3px, 3px); box-shadow:0 0 0 var(--preto); }
+@media (max-width:700px) {
+    main { padding-bottom:150px; }
+    .fab { bottom:calc(88px + env(safe-area-inset-bottom, 0px)); }
+    .fab-menu { bottom:calc(162px + env(safe-area-inset-bottom, 0px)); }
+}
 dialog[data-modo="foto"] .so-musica { display:none; }

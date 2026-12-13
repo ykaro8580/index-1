@@ -3,12 +3,13 @@
    - Fontes do Google: guardadas na primeira visita online; lamejs local entra no cache na instalação.
    - Tudo o mais passa direto, sem passar por aqui: chamadas ao Apps Script (POST), fotos do Drive, capas do TMDB/Apple.
    Nunca guardamos resposta do servidor de dados, então o feed nunca fica velho. */
-const VERSAO = "index-v2";
+const VERSAO = "index-v4-layout-v2.1";
 const ESTATICOS = [
     "./", "index.html", "login.html", "feed.html", "reviews.html",
     "style.css", "config.js", "pwa.js", "manifest.json",
     "vendor/lame.min.js",
-    "assets/icone.png", "assets/icon-192.png", "assets/icon-512.png", "assets/icon-maskable-512.png", "assets/apple-touch-icon.png"
+    "assets/icone.png", "assets/icon-192.png", "assets/icon-512.png", "assets/icon-maskable-512.png", "assets/apple-touch-icon.png",
+    "assets/icons/geral.svg", "assets/icons/posts.svg", "assets/icons/reviews.svg", "assets/icons/usuario.svg"
 ];
 const CDNS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 

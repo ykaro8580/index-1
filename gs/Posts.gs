@@ -33,10 +33,10 @@ function postar(d) {
 }
 
 // monta os posts já com curtidas, comentários e se o usuário salvou na playlist
-function postsComExtras(posts, eu) {
+function postsComExtras(posts, eu, perfisExistentes) {
   const curtidas = ler('Curtidas').linhas, coment = ler('Comentarios').linhas, salvas = ler('Playlist').linhas;
   const fotos = {};
-  ler('Perfis').linhas.forEach(x => { fotos[String(x.usuario_id)] = String(x.foto_id || ''); });
+  (perfisExistentes || ler('Perfis').linhas).forEach(x => { fotos[String(x.usuario_id)] = String(x.foto_id || ''); });
   return posts.map(p => {
     const id = String(p.id);
     const dele = curtidas.filter(c => String(c.post_id) === id);
@@ -58,6 +58,7 @@ function feed(d) {
   const eu = usuarioDoToken(d.token);
   if (!eu) return SESSAO_EXPIRADA;
   let posts = ler('Posts').linhas, revs = ler('Reviews').linhas;
+  if (d.conteudo === 'posts') revs = [];
   if (d.usuario) {
     posts = posts.filter(p => String(p.usuario) === String(d.usuario));
     revs = revs.filter(r => String(r.usuario) === String(d.usuario));
@@ -68,13 +69,15 @@ function feed(d) {
   const juntos = posts.slice(0, 50).map(x => ({ tipo: 'post', x }))
     .concat(revs.slice(0, 50).map(x => ({ tipo: 'review', x })))
     .sort((a, b) => maisNovo(a.x, b.x)).slice(0, 50);
-  const dosPosts = postsComExtras(juntos.filter(j => j.tipo === 'post').map(j => j.x), eu);
-  const dasReviews = reviewsComExtras(juntos.filter(j => j.tipo === 'review').map(j => j.x), eu);
+  const perfis = ler('Perfis').linhas;
+  const dosPosts = postsComExtras(juntos.filter(j => j.tipo === 'post').map(j => j.x), eu, perfis);
+  const dasReviews = reviewsComExtras(juntos.filter(j => j.tipo === 'review').map(j => j.x), eu, perfis);
   let ip = 0, ir = 0;
   const itens = juntos.map(j => j.tipo === 'post'
     ? Object.assign({ kind: 'post' }, dosPosts[ip++])
     : Object.assign({ kind: 'review' }, dasReviews[ir++]));
-  return { ok: true, eu: String(eu.usuario), posts: itens, perfil: d.usuario ? perfilPublico(d.usuario, eu) : null };
+  const perfilEu = perfis.find(p => String(p.usuario_id) === String(eu.id));
+  return { ok: true, eu: String(eu.usuario), avatarEu: String(perfilEu && perfilEu.foto_id || ''), posts: itens, perfil: d.usuario ? perfilPublico(d.usuario, eu) : null };
 }
 
 // playlist de um perfil: as músicas que a pessoa salvou, da mais recente para a mais antiga

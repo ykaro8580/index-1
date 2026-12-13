@@ -107,13 +107,15 @@ function reviews(d) {
   if (d.categoria) lista = lista.filter(r => categoriaDoItem(r.item_id, r.categoria) === String(d.categoria));
   if (d.usuario) lista = lista.filter(r => String(r.usuario) === String(d.usuario));
   lista.sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em));
-  const saida = reviewsComExtras(lista.slice(0, 50), eu);
+  const perfis = ler('Perfis').linhas;
+  const saida = reviewsComExtras(lista.slice(0, 50), eu, perfis);
   let resumo = null;
   if (d.item_id) {
     const soma = lista.reduce((a, r) => a + Number(r.nota), 0);
     resumo = { total: lista.length, media: lista.length ? Math.round(soma / lista.length * 10) / 10 : 0 };
   }
-  return { ok: true, eu: String(eu.usuario), reviews: saida, resumo };
+  const perfilEu = perfis.find(p => String(p.usuario_id) === String(eu.id));
+  return { ok: true, eu: String(eu.usuario), avatarEu: String(perfilEu && perfilEu.foto_id || ''), reviews: saida, resumo };
 }
 
 function apagarReview(d) {
@@ -129,10 +131,10 @@ function apagarReview(d) {
 }
 
 // reviews já com curtidas, comentários e a foto de quem escreveu (usado na aba Reviews e no feed principal)
-function reviewsComExtras(rows, eu) {
+function reviewsComExtras(rows, eu, perfisExistentes) {
   const curtidas = ler('Curtidas').linhas, coment = ler('Comentarios').linhas;
   const fotos = {};
-  ler('Perfis').linhas.forEach(x => { fotos[String(x.usuario_id)] = String(x.foto_id || ''); });
+  (perfisExistentes || ler('Perfis').linhas).forEach(x => { fotos[String(x.usuario_id)] = String(x.foto_id || ''); });
   return rows.map(r => {
     const id = String(r.id);
     const dele = curtidas.filter(c => String(c.post_id) === id);

@@ -20,17 +20,21 @@
 <body>
 <header class="barra">
     <a class="marca" href="feed.html">Index</a>
-    <button id="menu-btn" class="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
-    <nav id="menu" class="menu" aria-label="Principal">
-        <button id="ir-feed">Feed</button>
+    <button id="menu-btn" class="menu-btn" aria-label="Abrir menu do usuário" aria-expanded="false" aria-controls="menu"><img id="avatar-menu" src="assets/icons/usuario.svg" alt=""></button>
+    <nav id="menu" class="menu" aria-label="Menu do usuário">
+        <button id="perfil-btn">Meu perfil</button>
         <button id="ir-playlists">Playlists</button>
         <button id="ir-reviews">Reviews</button>
-        <button id="perfil-btn" hidden>Perfil</button>
         <button id="sair">Sair</button>
     </nav>
 </header>
 
 <main id="lista"></main>
+<nav class="nav-categorias" aria-label="Navegação do feed">
+    <a href="feed.html"><img src="assets/icons/geral.svg" alt=""><span>Geral</span></a>
+    <a href="feed.html?aba=posts"><img src="assets/icons/posts.svg" alt=""><span>Posts</span></a>
+    <a href="reviews.html" aria-current="page"><img src="assets/icons/reviews.svg" alt=""><span>Reviews</span></a>
+</nav>
 <p class="credito">Filmes: dados e pôsteres do TMDB, sem aval ou certificação do TMDB. Músicas e álbuns: Apple.</p>
 
 <div class="fab-menu" id="fab-menu" hidden>
@@ -71,6 +75,7 @@
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const filtroUsuario = params.get("u"), filtroItem = params.get("item");
+if (filtroUsuario) { $("menu-btn").hidden = true; $("menu").hidden = true; }
 const token = (() => { try { return localStorage.getItem("token"); } catch (e) { return null; } })();
 if (!token) location.replace("login.html");
 let meuUsuario = "", categoria = "";
@@ -94,12 +99,16 @@ function el(tag, classe, texto) {
 }
 const formatarData = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 const estrelas = (n) => "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "") + " " + String(n).replace(".", ",");
+function atualizarAvatar(foto) {
+    const img = $("avatar-menu");
+    img.onerror = () => { img.onerror = null; img.src = "assets/icons/usuario.svg"; };
+    img.src = foto ? "https://lh3.googleusercontent.com/d/" + foto : "assets/icons/usuario.svg";
+}
 $("sair").addEventListener("click", sair);
 $("menu-btn").addEventListener("click", () => {
     const aberto = $("menu").classList.toggle("aberto");
     $("menu-btn").setAttribute("aria-expanded", aberto);
 });
-$("ir-feed").addEventListener("click", () => { location.href = "feed.html"; });
 $("ir-playlists").addEventListener("click", () => { location.href = "feed.html?pl=lista"; });
 $("ir-reviews").addEventListener("click", () => { location.href = "reviews.html"; });
 $("perfil-btn").addEventListener("click", () => { location.href = "feed.html?u=" + encodeURIComponent(meuUsuario); });
@@ -238,6 +247,7 @@ async function carregar() {
     catch (e) { lista.append(el("p", "vazio", "Sem conexão com o servidor. Recarregue a página.")); return; }
     if (!r.ok) { lista.append(el("p", "vazio", r.erro)); return; }
     meuUsuario = r.eu;
+    atualizarAvatar(r.avatarEu);
     $("perfil-btn").hidden = false;
     if (filtroItem && r.reviews.length) {
         const p = r.reviews[0];

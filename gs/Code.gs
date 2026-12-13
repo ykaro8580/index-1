@@ -3,7 +3,7 @@
 //    (Executar como: eu / Quem tem acesso: qualquer pessoa).  3) Copie a URL para o login.html.
 
 const ABAS = {
-  Usuarios: ['id', 'usuario', 'nome', 'bio', 'foto_perfil', 'senha_hash', 'salt', 'criado_em'],
+  Usuarios: ['id', 'usuario', 'nome', 'bio', 'foto_perfil', 'senha_hash', 'salt', 'criado_em', 'email'],
   Sessoes: ['token', 'usuario_id', 'expira_em'],
   Posts: ['id', 'usuario_id', 'usuario', 'tipo', 'titulo', 'legenda', 'imagem_id', 'audio_id', 'criado_em'],
   Curtidas: ['post_id', 'usuario_id', 'criado_em'],
@@ -25,6 +25,28 @@ function configurar() {
     aba.getRange(1, 1, aba.getMaxRows(), COLUNAS_TEXTO[nome]).setNumberFormat('@');
     if (aba.getLastRow() === 0) aba.appendRow(ABAS[nome]);
   }
+  garantirColunaEmailUsuarios_(ss.getSheetByName('Usuarios'));
+}
+
+// Acrescenta a coluna no fim para preservar a ordem e os dados já existentes.
+function garantirColunaEmailUsuarios_(aba) {
+  if (!aba) throw new Error('A aba Usuarios não foi encontrada.');
+  if (aba.getLastRow() === 0) aba.appendRow(ABAS.Usuarios);
+  const total = Math.max(aba.getLastColumn(), 1);
+  const cabecalhos = aba.getRange(1, 1, 1, total).getDisplayValues()[0].map(v => String(v).trim());
+  let indice = cabecalhos.indexOf('email');
+  if (indice < 0) {
+    indice = cabecalhos.length;
+    aba.getRange(1, indice + 1).setNumberFormat('@').setValue('email');
+  }
+  aba.getRange(1, indice + 1, aba.getMaxRows(), 1).setNumberFormat('@');
+  return indice + 1;
+}
+
+function normalizarEmail_(valor) {
+  const email = String(valor || '').trim().toLowerCase();
+  if (!email) return '';
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
 function resp(obj) {
@@ -67,23 +89,38 @@ function novaSessao(usuarioId) {
 function cadastrar(d) {
   if (CODIGO_CONVITE === 'troque-este-codigo') return { ok: false, erro: 'O dono do site ainda não definiu o código de convite.' };
   if (String(d.convite || '').trim().toLowerCase() !== CODIGO_CONVITE.toLowerCase()) return { ok: false, erro: 'Código de convite incorreto.' };
+  garantirColunaEmailUsuarios_(SpreadsheetApp.getActive().getSheetByName('Usuarios'));
   const usuario = String(d.usuario || '').trim().toLowerCase();
   const senha = String(d.senha || '');
+  const email = normalizarEmail_(d.email);
+  if (email === null) return { ok: false, erro: 'Digite um e-mail válido.' };
+  if (!email) return { ok: false, erro: 'Informe seu e-mail.' };
   if (!/^[a-z0-9_]{3,20}$/.test(usuario)) return { ok: false, erro: 'O usuário precisa ter de 3 a 20 letras minúsculas, números ou _.' };
   if (senha.length < 6) return { ok: false, erro: 'A senha precisa ter pelo menos 6 caracteres.' };
   const u = ler('Usuarios');
   if (u.linhas.some(x => String(x.usuario) === usuario)) return { ok: false, erro: 'Esse usuário já existe. Escolha outro.' };
   const id = Utilities.getUuid();
   const salt = Utilities.getUuid();
-  u.aba.appendRow([id, usuario, String(d.nome || usuario).slice(0, 40), '', '', hash(salt, senha), salt, new Date()]);
+  u.aba.appendRow([id, usuario, String(d.nome || usuario).slice(0, 40), '', '', hash(salt, senha), salt, new Date(), email]);
   return { ok: true, token: novaSessao(id), usuario };
 }
 
 function login(d) {
   const usuario = String(d.usuario || '').trim().toLowerCase();
-  const x = ler('Usuarios').linhas.find(l => String(l.usuario) === usuario);
+  const email = normalizarEmail_(d.email);
+  if (email === null) return { ok: false, erro: 'Digite um e-mail válido ou deixe o campo vazio.' };
+  const colunaEmail = garantirColunaEmailUsuarios_(SpreadsheetApp.getActive().getSheetByName('Usuarios'));
+  const usuarios = ler('Usuarios');
+  const indice = usuarios.linhas.findIndex(l => String(l.usuario) === usuario);
+  const x = indice >= 0 ? usuarios.linhas[indice] : null;
   if (!x || hash(String(x.salt), String(d.senha || '')) !== String(x.senha_hash)) {
     return { ok: false, erro: 'Usuário ou senha incorretos.' };
+  }
+  if (!email && !String(x.email || '').trim()) {
+    return { ok: false, emailNecessario: true, erro: 'Informe seu e-mail para concluir a associação desta conta.' };
+  }
+  if (email && email !== String(x.email || '').trim().toLowerCase()) {
+    usuarios.aba.getRange(indice + 2, colunaEmail).setValue(email);
   }
   return { ok: true, token: novaSessao(String(x.id)), usuario: String(x.usuario) };
 }

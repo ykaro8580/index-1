@@ -20,12 +20,11 @@
 <body>
 <header class="barra">
     <a class="marca" href="feed.html">Index</a>
-    <button id="menu-btn" class="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
-    <nav id="menu" class="menu" aria-label="Principal">
-        <button id="ir-feed">Feed</button>
+    <button id="menu-btn" class="menu-btn" aria-label="Abrir menu do usuário" aria-expanded="false" aria-controls="menu"><img id="avatar-menu" src="assets/icons/usuario.svg" alt=""></button>
+    <nav id="menu" class="menu" aria-label="Menu do usuário">
+        <button id="perfil-btn">Meu perfil</button>
         <button id="ir-playlists">Playlists</button>
         <button id="ir-reviews">Reviews</button>
-        <button id="perfil-btn" hidden>Perfil</button>
         <button id="sair">Sair</button>
     </nav>
 </header>
@@ -40,6 +39,12 @@
 <aside class="biblioteca" id="biblioteca" aria-label="Playlists"></aside>
 
 <main id="lista"></main>
+
+<nav class="nav-categorias" aria-label="Navegação do feed">
+    <a href="feed.html" aria-current="page"><img src="assets/icons/geral.svg" alt=""><span>Geral</span></a>
+    <a href="feed.html?aba=posts" id="nav-posts"><img src="assets/icons/posts.svg" alt=""><span>Posts</span></a>
+    <a href="reviews.html"><img src="assets/icons/reviews.svg" alt=""><span>Reviews</span></a>
+</nav>
 
 <dialog id="dialogo">
     <form id="form">
@@ -145,6 +150,18 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const perfil = new URLSearchParams(location.search).get("u");
+const filtroConteudo = new URLSearchParams(location.search).get("aba") === "posts" ? "posts" : "geral";
+if (!perfil && !new URLSearchParams(location.search).get("pl")) {
+    if (filtroConteudo === "posts") {
+        document.querySelector('.nav-categorias a[href="feed.html"]').removeAttribute("aria-current");
+        $("nav-posts").setAttribute("aria-current", "page");
+    }
+}
+if (perfil) {
+    document.querySelectorAll(".nav-categorias a").forEach((link) => link.removeAttribute("aria-current"));
+    $("menu-btn").hidden = true;
+    $("menu").hidden = true;
+}
 const token = (() => { try { return localStorage.getItem("token"); } catch (e) { return null; } })();
 if (!token) location.replace("login.html");
 
@@ -158,12 +175,16 @@ function sair() {
     try { localStorage.removeItem("token"); } catch (e) {}
     location.replace("login.html");
 }
+function atualizarAvatar(foto) {
+    const img = $("avatar-menu");
+    img.onerror = () => { img.onerror = null; img.src = "assets/icons/usuario.svg"; };
+    img.src = foto ? urlImagem(foto) : "assets/icons/usuario.svg";
+}
 $("sair").addEventListener("click", sair);
 $("menu-btn").addEventListener("click", () => {
     const aberto = $("menu").classList.toggle("aberto");
     $("menu-btn").setAttribute("aria-expanded", aberto);
 });
-$("ir-feed").addEventListener("click", () => { location.href = "feed.html"; });
 $("ir-playlists").addEventListener("click", () => { location.href = "feed.html?pl=lista"; });
 $("ir-reviews").addEventListener("click", () => { location.href = "reviews.html"; });
 $("perfil-btn").addEventListener("click", () => { location.href = "feed.html?u=" + encodeURIComponent(meuUsuario); });
@@ -770,20 +791,24 @@ async function carregar() {
         document.title = "@" + perfil;
     }
     let r;
-    try { r = await chamar(sequencia ? { acao: "playlist", usuario: perfil } : { acao: "feed", usuario: perfil }); }
+    try { r = await chamar(sequencia ? { acao: "playlist", usuario: perfil } : { acao: "feed", usuario: perfil, conteudo: !perfil && !plParam ? filtroConteudo : "" }); }
     catch (e) { lista.append(el("p", "vazio", "Sem conexão com o servidor. Recarregue a página.")); return; }
     if (!r.ok) { lista.append(el("p", "vazio", r.erro)); return; }
     meuUsuario = r.eu;
+    atualizarAvatar(r.avatarEu);
     $("perfil-btn").hidden = false;
     if (perfil && r.perfil) {
         const h = lista.querySelector("h1.perfil");
         if (h) h.replaceWith(cabecalhoPerfil(r.perfil));
     }
-    if (!r.posts.length) {
+    const itensFeed = !perfil && !plParam && filtroConteudo === "posts"
+        ? r.posts.filter((item) => item.kind === "post")
+        : r.posts;
+    if (!itensFeed.length) {
         lista.append(el("p", "vazio", sequencia ? "@" + perfil + " ainda não salvou nenhuma música." : perfil ? "@" + perfil + " ainda não postou nada." : "Ainda não tem nada por aqui. Faça o primeiro post."));
         return;
     }
-    r.posts.forEach((p) => lista.append(p.kind === "review" ? cartaoReview(p) : cartao(p)));
+    itensFeed.forEach((p) => lista.append(p.kind === "review" ? cartaoReview(p) : cartao(p)));
 }
 
 /* ---------- novo post ---------- */
