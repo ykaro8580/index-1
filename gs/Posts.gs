@@ -1,6 +1,8 @@
 // Novo arquivo no mesmo projeto do Apps Script (ele enxerga o Code.gs automaticamente).
 const NOME_PASTA = 'RedeSocial';
 const SESSAO_EXPIRADA = { ok: false, erro: 'Sessão expirada. Entre de novo.' };
+const LIMITE_VIDEO_BYTES = 200 * 1024 * 1024;
+const TAMANHO_BLOCO_VIDEO = 4 * 1024 * 1024;
 
 function pasta() {
   const it = DriveApp.getFoldersByName(NOME_PASTA);
@@ -11,6 +13,194 @@ function pastaVideos_() {
   const pai = pasta();
   const it = pai.getFoldersByName('Videos');
   return it.hasNext() ? it.next() : pai.createFolder('Videos');
+}
+
+function chaveUploadVideo_(usuarioId) { return 'video-upload-' + String(usuarioId); }
+
+function lerCabecalho_(cabecalhos, nome) {
+  const chave = Object.keys(cabecalhos || {}).find(k => k.toLowerCase() === nome.toLowerCase());
+  return chave ? String(cabecalhos[chave]) : '';
+}
+
+function iniciarUploadVideo(d) {
+  const eu = usuarioDoToken(d.token);
+  if (!eu) return SESSAO_EXPIRADA;
+  const tamanho = Number(d.tamanho);
+  if (!Number.isSafeInteger(tamanho) || tamanho < 1 || tamanho > LIMITE_VIDEO_BYTES) {
+    return { ok: false, erro: 'O vídeo deve ter até 200 MB.' };
+  }
+  if (d.mime !== 'video/mp4') return { ok: false, erro: 'Formato não aceito. Use MP4.' };
+
+  const propriedades = PropertiesService.getScriptProperties();
+  const chave = chaveUploadVideo_(eu.id);
+  propriedades.deleteProperty(chave);
+  const uploadId = Utilities.getUuid();
+  const metadata = { name: 'video-' + uploadId + '.mp4', mimeType: 'video/mp4', parents: [pastaVideos_().getId()] };
+  const resposta = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents', {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify(metadata),
+    headers: {
+      Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+      'X-Upload-Content-Type': 'video/mp4',
+      'X-Upload-Content-Length': String(tamanho)
+    }, muteHttpExceptions: true, followRedirects: false
+  });
+  if (resposta.getResponseCode() !== 200 && resposta.getResponseCode() !== 201) {
+    return { ok: false, erro: 'Não foi possível iniciar o envio ao Drive. Tente novamente.' };
+  }
+  const sessao = lerCabecalho_(resposta.getHeaders(), 'Location');
+  if (!/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(sessao)) {
+    return { ok: false, erro: 'O Drive não retornou uma sessão de envio válida.' };
+  }
+  const estado = {
+    uploadId, usuarioId: String(eu.id), usuario: String(eu.usuario), legenda: String(d.legenda || '').trim().slice(0, 200),
+    tamanho, sessao, offset: 0, fileId: '', scan: { pos: 0, modo: 'top', moovFim: 0, tail: [], duracao: null, ftyp: false }
+  };
+  propriedades.setProperty(chave, JSON.stringify(estado));
+  return { ok: true, uploadId, bloco: TAMANHO_BLOCO_VIDEO };
+}
+
+function avancarScannerMp4_(estado, bytes, offset) {
+  const scan = estado.scan;
+  const anterior = scan.tail || [];
+  const dados = anterior.concat(Array.from(bytes));
+  const base = offset - anterior.length;
+  const limite = offset + bytes.length;
+  const u8 = pos => dados[pos - base] & 255;
+  const u32 = pos => u8(pos) * 16777216 + u8(pos + 1) * 65536 + u8(pos + 2) * 256 + u8(pos + 3);
+  const texto = pos => String.fromCharCode(u8(pos), u8(pos + 1), u8(pos + 2), u8(pos + 3));
+  let pos = scan.pos;
+  let passos = 0;
+
+  function caixa(posicao, fim) {
+    if (posicao < base || posicao + 8 > limite || posicao + 8 > fim) return null;
+    let tamanho = u32(posicao), cab = 8;
+    if (tamanho === 1) {
+      if (posicao + 16 > limite || posicao + 16 > fim) return null;
+      tamanho = u32(posicao + 8) * 4294967296 + u32(posicao + 12);
+      cab = 16;
+    } else if (tamanho === 0) tamanho = fim - posicao;
+    if (tamanho < cab || posicao + tamanho > fim || posicao + tamanho > estado.tamanho) throw new Error('O arquivo MP4 está inválido.');
+    return { tipo: texto(posicao + 4), inicio: posicao + cab, fim: posicao + tamanho };
+  }
+
+  while (pos < limite && passos++ < 10000) {
+    if (scan.modo === 'top') {
+      const box = caixa(pos, estado.tamanho);
+      if (!box) break;
+      if (pos === 0 && box.tipo !== 'ftyp') throw new Error('O arquivo escolhido não é um MP4 válido.');
+      if (box.tipo === 'ftyp') scan.ftyp = true;
+      if (box.tipo === 'moov') { scan.modo = 'moov'; scan.moovFim = box.fim; pos = box.inicio; }
+      else pos = box.fim;
+    } else {
+      if (pos >= scan.moovFim) { scan.modo = 'top'; continue; }
+      const box = caixa(pos, scan.moovFim);
+      if (!box) break;
+      if (box.tipo === 'mvhd') {
+        const versao = u8(box.inicio);
+        if (versao !== 0 && versao !== 1) throw new Error('A duração deste MP4 não pôde ser validada.');
+        const posEscala = box.inicio + (versao === 1 ? 20 : 12);
+        const posDuracao = posEscala + 4;
+        if (posDuracao + (versao === 1 ? 8 : 4) > box.fim) throw new Error('O cabeçalho de duração do MP4 está inválido.');
+        if (posDuracao + (versao === 1 ? 8 : 4) > limite) break;
+        const escala = u32(posEscala);
+        const ticks = versao === 1 ? u32(posDuracao) * 4294967296 + u32(posDuracao + 4) : u32(posDuracao);
+        scan.duracao = escala ? ticks / escala : NaN;
+        if (!Number.isFinite(scan.duracao) || scan.duracao <= 0) throw new Error('A duração deste MP4 não pôde ser validada.');
+        if (scan.duracao > 120) throw new Error('O vídeo deve ter no máximo 2 minutos.');
+      }
+      pos = box.fim;
+    }
+  }
+  if (passos >= 10000) throw new Error('O cabeçalho do MP4 contém caixas demais.');
+  scan.pos = pos;
+  scan.tail = dados.slice(-64);
+}
+
+function enviarChunkVideo(d) {
+  const eu = usuarioDoToken(d.token);
+  if (!eu) return SESSAO_EXPIRADA;
+  const propriedades = PropertiesService.getScriptProperties();
+  const chave = chaveUploadVideo_(eu.id);
+  const json = propriedades.getProperty(chave);
+  if (!json) return { ok: false, erro: 'A sessão de envio expirou. Selecione o vídeo novamente.' };
+  const estado = JSON.parse(json);
+  if (estado.uploadId !== String(d.upload_id) || estado.usuarioId !== String(eu.id)) return { ok: false, erro: 'Sessão de envio inválida.' };
+  if (estado.fileId) return { ok: true, offset: estado.tamanho, enviado: true };
+  const offset = Number(d.offset);
+  if (Number.isSafeInteger(offset) && offset >= 0 && offset < estado.offset) return { ok: true, offset: estado.offset, enviado: false };
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset !== estado.offset || offset >= estado.tamanho) {
+    return { ok: false, erro: 'O envio perdeu a sequência. Reinicie o envio do vídeo.' };
+  }
+  const bytes = Utilities.base64Decode(String(d.dados || ''));
+  const esperado = Math.min(TAMANHO_BLOCO_VIDEO, estado.tamanho - offset);
+  if (!bytes.length || bytes.length !== esperado) return { ok: false, erro: 'O bloco de vídeo está incompleto. Tente novamente.' };
+
+  const fim = offset + bytes.length - 1;
+  const resposta = UrlFetchApp.fetch(estado.sessao, {
+    method: 'put', contentType: 'video/mp4', payload: bytes,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'Content-Range': 'bytes ' + offset + '-' + fim + '/' + estado.tamanho },
+    muteHttpExceptions: true, followRedirects: false
+  });
+  const codigo = resposta.getResponseCode();
+  if (codigo === 308) {
+    const range = lerCabecalho_(resposta.getHeaders(), 'Range');
+    const recebido = /^bytes=0-(\d+)$/.exec(range);
+    if (!recebido) return { ok: false, erro: 'O Drive não confirmou o bloco enviado. Tente novamente.' };
+    const novoOffset = Number(recebido[1]) + 1;
+    if (novoOffset <= offset || novoOffset > offset + bytes.length || novoOffset > estado.tamanho) return { ok: false, erro: 'O Drive retornou uma posição de envio inválida.' };
+    try { avancarScannerMp4_(estado, bytes.slice(0, novoOffset - offset), offset); }
+    catch (err) { propriedades.deleteProperty(chave); return { ok: false, erro: err.message }; }
+    estado.offset = novoOffset;
+    propriedades.setProperty(chave, JSON.stringify(estado));
+    return { ok: true, offset: novoOffset, enviado: false };
+  }
+  if (codigo !== 200 && codigo !== 201) return { ok: false, erro: 'O Drive recusou um bloco do vídeo. Tente novamente.' };
+  try { avancarScannerMp4_(estado, bytes, offset); }
+  catch (err) {
+    const metadata = JSON.parse(resposta.getContentText() || '{}');
+    if (metadata.id) { try { DriveApp.getFileById(metadata.id).setTrashed(true); } catch (ignorado) {} }
+    propriedades.deleteProperty(chave);
+    return { ok: false, erro: err.message };
+  }
+  const arquivo = JSON.parse(resposta.getContentText() || '{}');
+  if (!arquivo.id || offset + bytes.length !== estado.tamanho) return { ok: false, erro: 'O Drive encerrou o envio antes de receber o vídeo completo.' };
+  estado.fileId = String(arquivo.id);
+  estado.offset = estado.tamanho;
+  propriedades.setProperty(chave, JSON.stringify(estado));
+  return { ok: true, offset: estado.tamanho, enviado: true };
+}
+
+function finalizarUploadVideo(d) {
+  const eu = usuarioDoToken(d.token);
+  if (!eu) return SESSAO_EXPIRADA;
+  const propriedades = PropertiesService.getScriptProperties();
+  const chave = chaveUploadVideo_(eu.id);
+  const json = propriedades.getProperty(chave);
+  if (!json) return { ok: false, erro: 'A sessão de envio expirou. Selecione o vídeo novamente.' };
+  const estado = JSON.parse(json);
+  if (estado.uploadId !== String(d.upload_id) || estado.usuarioId !== String(eu.id) || !estado.fileId || estado.offset !== estado.tamanho) {
+    return { ok: false, erro: 'O vídeo ainda não terminou de ser enviado.' };
+  }
+  if (!Number.isFinite(estado.scan.duracao) || estado.scan.duracao <= 0 || estado.scan.duracao > 120) {
+    try { DriveApp.getFileById(estado.fileId).setTrashed(true); } catch (ignorado) {}
+    propriedades.deleteProperty(chave);
+    return { ok: false, erro: 'O vídeo precisa ser um MP4 válido de até 2 minutos.' };
+  }
+  try {
+    DriveApp.getFileById(estado.fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const aba = SpreadsheetApp.getActive().getSheetByName('Posts');
+    garantirColunaVideoPosts_(aba);
+    const cabecalhos = aba.getRange(1, 1, 1, aba.getLastColumn()).getDisplayValues()[0].map(v => String(v).trim());
+    const existente = ler('Posts').linhas.some(p => String(p.id) === estado.uploadId);
+    if (!existente) {
+      const valores = { id: estado.uploadId, usuario_id: estado.usuarioId, usuario: estado.usuario, tipo: 'video', titulo: '', legenda: estado.legenda, imagem_id: '', audio_id: '', criado_em: new Date(), video_id: estado.fileId };
+      aba.appendRow(cabecalhos.map(campo => Object.prototype.hasOwnProperty.call(valores, campo) ? valores[campo] : ''));
+    }
+    propriedades.deleteProperty(chave);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erro: 'O vídeo foi enviado, mas não foi possível concluir o post. Tente novamente.' };
+  }
 }
 
 // Acrescenta o campo ao fim sem alterar a ordem dos dados existentes.

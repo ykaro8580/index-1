@@ -70,7 +70,7 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     const d = JSON.parse(e.postData.contents);
-    const acoes = { cadastrar, login, eu, postar, feed, curtir, apagar, baixarAudio, comentarios, comentar, apagarComentario, salvar, playlist, buscarItem, postarReview, reviews, apagarReview, salvarPerfil, playlists, criarPlaylist, editarPlaylist, excluirPlaylist, playlistItens, alternarPlaylistPost, playlistsParaPost, adicionarMusica, removerItemPlaylist };
+    const acoes = { cadastrar, login, eu, postar, iniciarUploadVideo, enviarChunkVideo, finalizarUploadVideo, feed, curtir, apagar, baixarAudio, comentarios, comentar, apagarComentario, salvar, playlist, buscarItem, postarReview, reviews, apagarReview, salvarPerfil, playlists, criarPlaylist, editarPlaylist, excluirPlaylist, playlistItens, alternarPlaylistPost, playlistsParaPost, adicionarMusica, removerItemPlaylist };
     if (!acoes[d.acao]) return resp({ ok: false, erro: 'Ação inválida.' });
     return resp(acoes[d.acao](d));
   } catch (err) {

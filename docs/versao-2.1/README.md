@@ -72,6 +72,21 @@ implementada e aguarda conferência depois da publicação.
 - Uma chamada sem sessão válida ao endpoint publicado foi recusada corretamente.
   O envio de um arquivo real pelo celular ainda deve ser conferido no site.
 
+## Versão 2.1.4 — limite de 200 MB
+
+- O envio de vídeos passa a usar blocos de 4 MB encaminhados ao upload retomável
+  do Drive, evitando uma única requisição Base64 com o arquivo inteiro.
+- O limite de tamanho passa a 200 MB. A duração continua limitada a 2 minutos;
+  o servidor confere o cabeçalho MP4 enquanto os blocos são enviados.
+- Posts antigos e clientes da v2.1.3 continuam compatíveis; o endpoint antigo
+  de vídeo ainda aceita arquivos de até 15 MB.
+- O Apps Script recebeu a versão 14 na implantação pública existente, sem mudar
+  o endereço da API. O site acompanha na branch `main` e na tag `v2.1.4`.
+- O envio em blocos foi simulado localmente com MP4 acima de 15 MB; 120 segundos
+  passam, 121 segundos são recusados e arquivos acima de 200 MB são recusados.
+- O endpoint publicado reconheceu a nova ação e recusou uma sessão inválida.
+  Ainda falta conferir um vídeo real pelo site.
+
 ## Proteções de dados e publicação
 
 - A alteração da coluna `email` é aditiva; não renomeie abas ou colunas atuais.

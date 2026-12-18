@@ -3,7 +3,7 @@
 Aplicação web da rede social Index. O estado desta branch usa Google Sheets e
 Google Drive pelo Apps Script; a migração para Firebase está pausada.
 
-Versão atual: **v2.1.3**, com publicação de vídeos MP4 de até 2 minutos e 15 MB.
+Versão atual: **v2.1.4**, com envio de vídeos MP4 em blocos, até 200 MB e 2 minutos.
 
 ## Pastas principais
 
