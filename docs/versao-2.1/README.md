@@ -34,19 +34,19 @@
   Script. O valor atual é um exemplo e impede cadastro até o responsável defini-lo
   diretamente no editor do Apps Script.
 
-## Pendências visuais para a próxima sessão
+## Pendências visuais
 
-1. **Desktop:** as três opções de feed (`Geral`, `Posts` e `Reviews`) aparecem no
-   final do conteúdo. Devem ficar no topo, antes dos posts.
-2. **Primeiro acesso no celular:** a primeira abertura mostrou uma mistura entre
+- **Desktop:** as três opções de feed apareciam no final do conteúdo. Corrigi a
+  ordem do HTML na branch `desenvolvimento-base` para colocá-las antes da lista
+  de posts no feed e na página de reviews.
+- **Primeiro acesso no celular:** a primeira abertura mostrou uma mistura entre
    a interface antiga e a nova: o botão de perfil apareceu como “Menu” e a barra
    inferior não apareceu. Entrar no próprio perfil e sair fez a interface
    atualizar corretamente. Investigar a atualização do service worker/cache e
    validar uma instalação/visita inicial limpa; depois confirmar que ícone de
    perfil e navegação inferior aparecem logo na primeira abertura.
 
-Não há correção dessas duas pendências aplicada ainda; foram registradas para
-serem resolvidas na próxima sessão.
+A correção desktop está pronta. A pendência do primeiro acesso mobile permanece.
 
 ## Proteções de dados e publicação
 
