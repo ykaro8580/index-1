@@ -54,6 +54,24 @@
 A correção desktop está pronta. A proteção para o primeiro acesso mobile está
 implementada e aguarda conferência depois da publicação.
 
+## Versão 2.1.3 — publicação de vídeos
+
+- A branch `desenvolvimento-base` ganhou uma opção de publicação de vídeo MP4,
+  com limite de 15 MB e duração máxima de 120 segundos, validada no navegador e
+  novamente no Apps Script pelo cabeçalho de duração do MP4.
+- Os arquivos ficam na subpasta `RedeSocial/Videos`; a aba `Posts` recebe a
+  coluna `video_id` ao fim, sem deslocar os campos existentes. Posts antigos
+  continuam sem vídeo e são lidos normalmente.
+- O feed usa o player de prévia do Drive. O arquivo é compartilhado com acesso
+  por link, seguindo o comportamento já usado para fotos e músicas.
+- O Apps Script recebeu a versão 12 na implantação pública existente; o endereço
+  da API foi mantido. O site foi publicado na branch `main` e a tag `v2.1.3`
+  identifica esta atualização.
+- O teste local confirmou aceitação aos 120 segundos, rejeição acima de 120
+  segundos e acima de 15 MB, além da leitura normal de posts antigos sem vídeo.
+- Uma chamada sem sessão válida ao endpoint publicado foi recusada corretamente.
+  O envio de um arquivo real pelo celular ainda deve ser conferido no site.
+
 ## Proteções de dados e publicação
 
 - A alteração da coluna `email` é aditiva; não renomeie abas ou colunas atuais.

@@ -3,6 +3,8 @@
 Aplicação web da rede social Index. O estado desta branch usa Google Sheets e
 Google Drive pelo Apps Script; a migração para Firebase está pausada.
 
+Versão atual: **v2.1.3**, com publicação de vídeos MP4 de até 2 minutos e 15 MB.
+
 ## Pastas principais
 
 - `assets/`: imagens e ícones estáticos do site.
@@ -21,7 +23,7 @@ validar a senha. O cliente não usa Firebase nesta branch.
 
 ## Publicação
 
-Consulte [Preparação da versão 2.1](docs/versao-2.1/README.md) antes de
-sincronizar o Apps Script ou publicar o site. Os arquivos em `gs/` são uma cópia
-local e não atualizam o Apps Script automaticamente. Não faça `clasp push` até
-confirmar o projeto conectado e reconciliar as diferenças documentadas.
+Consulte [histórico e detalhes da versão 2.1](docs/versao-2.1/README.md). Os
+arquivos em `gs/` são uma cópia local e não atualizam o Apps Script
+automaticamente. Para mudanças futuras, confirme o projeto conectado e
+reconcilie as diferenças documentadas antes de sincronizar.

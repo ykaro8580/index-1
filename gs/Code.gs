@@ -5,7 +5,7 @@
 const ABAS = {
   Usuarios: ['id', 'usuario', 'nome', 'bio', 'foto_perfil', 'senha_hash', 'salt', 'criado_em', 'email'],
   Sessoes: ['token', 'usuario_id', 'expira_em'],
-  Posts: ['id', 'usuario_id', 'usuario', 'tipo', 'titulo', 'legenda', 'imagem_id', 'audio_id', 'criado_em'],
+  Posts: ['id', 'usuario_id', 'usuario', 'tipo', 'titulo', 'legenda', 'imagem_id', 'audio_id', 'criado_em', 'video_id'],
   Curtidas: ['post_id', 'usuario_id', 'criado_em'],
   Comentarios: ['id', 'post_id', 'usuario_id', 'usuario', 'texto', 'criado_em'],
   Playlist: ['usuario_id', 'post_id', 'criado_em'],
@@ -16,7 +16,7 @@ const ABAS = {
 };
 // Código que seus amigos digitam para criar conta. TROQUE antes de publicar.
 const CODIGO_CONVITE = 'troque-este-codigo';
-const COLUNAS_TEXTO = { Usuarios: 7, Sessoes: 2, Posts: 8, Curtidas: 2, Comentarios: 5, Playlist: 2, Reviews: 8, Perfis: 7, Playlists: 5, PlaylistItens: 7 }; // evita o Sheets converter hashes em números
+const COLUNAS_TEXTO = { Usuarios: 7, Sessoes: 2, Posts: 10, Curtidas: 2, Comentarios: 5, Playlist: 2, Reviews: 8, Perfis: 7, Playlists: 5, PlaylistItens: 7 }; // evita o Sheets converter hashes em números
 
 function configurar() {
   const ss = SpreadsheetApp.getActive();
@@ -26,6 +26,7 @@ function configurar() {
     if (aba.getLastRow() === 0) aba.appendRow(ABAS[nome]);
   }
   garantirColunaEmailUsuarios_(ss.getSheetByName('Usuarios'));
+  garantirColunaVideoPosts_(ss.getSheetByName('Posts'));
 }
 
 // Acrescenta a coluna no fim para preservar a ordem e os dados já existentes.
