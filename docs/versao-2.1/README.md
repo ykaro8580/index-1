@@ -37,8 +37,9 @@
 
 ## Pendências visuais
 
-- **Rodapé mobile:** atualizado na branch para uma cápsula flutuante compacta,
-  com ícones e realce da aba ativa; reduzi também o espaço vazio ao fim do feed.
+- **Rodapé mobile:** a cápsula compacta com ícones foi publicada na `v2.1.1`.
+  Na `v2.1.2`, alinhei o botão `+` à mesma base e ajustei o menu de criação para
+  abrir logo acima dele.
 - **Desktop:** as três opções de feed apareciam no final do conteúdo. Corrigi a
   ordem do HTML na branch `desenvolvimento-base` para colocá-las antes da lista
   de posts no feed e na página de reviews.
@@ -47,7 +48,8 @@
   inferior não apareceu. Entrar no próprio perfil e sair fez a interface
   atualizar corretamente. A correção agora força uma atualização do service
   worker e recarrega uma página já controlada quando a versão nova assume o
-  controle. Falta confirmar o primeiro acesso em um celular após a publicação.
+  controle. A proteção foi publicada na versão `v2.1.1`; ainda falta confirmar
+  o resultado em um celular real.
 
 A correção desktop está pronta. A proteção para o primeiro acesso mobile está
 implementada e aguarda conferência depois da publicação.

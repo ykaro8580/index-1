@@ -234,7 +234,7 @@ main { padding-bottom:120px; }
 .fab-menu button:active { transform:translate(3px, 3px); box-shadow:0 0 0 var(--preto); }
 @media (max-width:700px) {
     main { padding-bottom:110px; }
-    .fab { bottom:calc(88px + env(safe-area-inset-bottom, 0px)); }
-    .fab-menu { bottom:calc(162px + env(safe-area-inset-bottom, 0px)); }
+    .fab { bottom:calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .fab-menu { bottom:calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 dialog[data-modo="foto"] .so-musica { display:none; }
