@@ -98,6 +98,16 @@ implementada e aguarda conferência depois da publicação.
   continuam sendo usados. O service worker recebe uma nova versão para atualizar
   os arquivos do site instalado.
 
+## Versão 2.1.6 — endereço de mídia do Drive
+
+- A primeira versão do player nativo usou uma URL de download do Drive que falhou
+  no vídeo real. O endereço foi trocado pelo endpoint de mídia `drive.usercontent`
+  com confirmação de download, mantendo o player nativo e seus controles abaixo.
+- Se o Drive ou o navegador ainda impedir a reprodução direta, o post mantém o
+  link de contingência para abrir o arquivo no Drive.
+- Nenhum dado foi migrado e o Apps Script não mudou. A publicação atualiza a
+  versão do service worker para substituir os arquivos em cache.
+
 ## Proteções de dados e publicação
 
 - A alteração da coluna `email` é aditiva; não renomeie abas ou colunas atuais.

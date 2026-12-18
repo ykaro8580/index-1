@@ -399,7 +399,7 @@ function cartao(p) {
         video.playsInline = true;
         video.preload = "metadata";
         video.setAttribute("aria-label", "Vídeo publicado por @" + p.usuario);
-        video.src = "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(p.video);
+        video.src = "https://drive.usercontent.google.com/download?id=" + encodeURIComponent(p.video) + "&export=download&confirm=t";
         video.addEventListener("error", () => {
             const fallback = el("a", "video-fallback", "Não foi possível reproduzir aqui. Abrir vídeo no Drive");
             fallback.href = "https://drive.google.com/file/d/" + encodeURIComponent(p.video) + "/view";
