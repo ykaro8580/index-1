@@ -87,6 +87,17 @@ implementada e aguarda conferência depois da publicação.
 - O endpoint publicado reconheceu a nova ação e recusou uma sessão inválida.
   Ainda falta conferir um vídeo real pelo site.
 
+## Versão 2.1.5 — ajuste do player de vídeo
+
+- O feed passa a usar o player nativo do navegador para os vídeos do Drive. Isso
+  tira a barra de controles do iframe do Drive e a posiciona na parte inferior,
+  além de dimensionar o quadro pela proporção real do vídeo.
+- Se o navegador não conseguir carregar o arquivo como mídia, o post oferece
+  um link para abrir o vídeo no Drive.
+- O Apps Script e as abas da planilha não mudam; os IDs dos vídeos existentes
+  continuam sendo usados. O service worker recebe uma nova versão para atualizar
+  os arquivos do site instalado.
+
 ## Proteções de dados e publicação
 
 - A alteração da coluna `email` é aditiva; não renomeie abas ou colunas atuais.

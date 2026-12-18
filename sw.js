@@ -3,7 +3,7 @@
    - Fontes do Google: guardadas na primeira visita online; lamejs local entra no cache na instalação.
    - Tudo o mais passa direto, sem passar por aqui: chamadas ao Apps Script (POST), fotos do Drive, capas do TMDB/Apple.
    Nunca guardamos resposta do servidor de dados, então o feed nunca fica velho. */
-const VERSAO = "index-v8-video-chunks-v2.1.4";
+const VERSAO = "index-v9-native-video-v2.1.5";
 const ESTATICOS = [
     "./", "index.html", "login.html", "feed.html", "reviews.html",
     "style.css", "config.js", "pwa.js", "manifest.json",

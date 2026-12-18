@@ -393,12 +393,20 @@ function cartao(p) {
     a.append(topo);
 
     if (p.video) {
-        const video = document.createElement("iframe");
+        const video = document.createElement("video");
         video.className = "video-drive";
-        video.src = "https://drive.google.com/file/d/" + encodeURIComponent(p.video) + "/preview";
-        video.title = "Vídeo publicado por @" + p.usuario;
-        video.loading = "lazy";
-        video.allowFullscreen = true;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.setAttribute("aria-label", "Vídeo publicado por @" + p.usuario);
+        video.src = "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(p.video);
+        video.addEventListener("error", () => {
+            const fallback = el("a", "video-fallback", "Não foi possível reproduzir aqui. Abrir vídeo no Drive");
+            fallback.href = "https://drive.google.com/file/d/" + encodeURIComponent(p.video) + "/view";
+            fallback.target = "_blank";
+            fallback.rel = "noopener noreferrer";
+            video.replaceWith(fallback);
+        }, { once: true });
         a.append(video);
     } else if (p.audio) {
         const disco = el("div", "disco"), vinil = el("div", "vinil"), rotulo = el("span", "rotulo");
