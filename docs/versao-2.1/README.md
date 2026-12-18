@@ -21,7 +21,8 @@
 - O Apps Script de produção foi atualizado para a versão 11 e mantém o mesmo
   endereço público e as permissões da implantação existente.
 - A branch `desenvolvimento-base` foi integrada à `main`; o estado publicado não
-  usa o fluxo Firebase. A tag `v2.1` marca a publicação.
+  usa o fluxo Firebase. A tag `v2.1` marca a publicação e a correção do PWA será
+  marcada como `v2.1.1`.
 - A página oficial e os recursos estáticos foram conferidos por HTTP depois da
   publicação.
 
@@ -36,17 +37,20 @@
 
 ## Pendências visuais
 
+- **Rodapé mobile:** atualizado na branch para uma cápsula flutuante compacta,
+  com ícones e realce da aba ativa; reduzi também o espaço vazio ao fim do feed.
 - **Desktop:** as três opções de feed apareciam no final do conteúdo. Corrigi a
   ordem do HTML na branch `desenvolvimento-base` para colocá-las antes da lista
   de posts no feed e na página de reviews.
 - **Primeiro acesso no celular:** a primeira abertura mostrou uma mistura entre
-   a interface antiga e a nova: o botão de perfil apareceu como “Menu” e a barra
-   inferior não apareceu. Entrar no próprio perfil e sair fez a interface
-   atualizar corretamente. Investigar a atualização do service worker/cache e
-   validar uma instalação/visita inicial limpa; depois confirmar que ícone de
-   perfil e navegação inferior aparecem logo na primeira abertura.
+  a interface antiga e a nova: o botão de perfil apareceu como “Menu” e a barra
+  inferior não apareceu. Entrar no próprio perfil e sair fez a interface
+  atualizar corretamente. A correção agora força uma atualização do service
+  worker e recarrega uma página já controlada quando a versão nova assume o
+  controle. Falta confirmar o primeiro acesso em um celular após a publicação.
 
-A correção desktop está pronta. A pendência do primeiro acesso mobile permanece.
+A correção desktop está pronta. A proteção para o primeiro acesso mobile está
+implementada e aguarda conferência depois da publicação.
 
 ## Proteções de dados e publicação
 
