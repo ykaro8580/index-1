@@ -1,13 +1,13 @@
 /* Service worker do Index.
    - Arquivos do próprio site: rede primeiro (você publica e já vê a mudança), cache só quando está sem internet.
-   - Fontes do Google: guardadas na primeira visita online; lamejs local entra no cache na instalação.
+   - Fontes do Google: guardadas na primeira visita online; bibliotecas locais entram no cache na instalação.
    - Tudo o mais passa direto, sem passar por aqui: chamadas ao Apps Script (POST), fotos do Drive, capas do TMDB/Apple.
    Nunca guardamos resposta do servidor de dados, então o feed nunca fica velho. */
-const VERSAO = "index-v14-drive-embed-square-mobile-test";
+const VERSAO = "index-v15-video-compressor-test";
 const ESTATICOS = [
     "./", "index.html", "login.html", "feed.html", "reviews.html",
     "style.css", "config.js", "pwa.js", "manifest.json",
-    "vendor/lame.min.js",
+    "vendor/lame.min.js", "vendor/mediabunny-1.66.8.min.mjs",
     "assets/icone.png", "assets/icon-192.png", "assets/icon-512.png", "assets/icon-maskable-512.png", "assets/apple-touch-icon.png",
     "assets/icons/geral.svg", "assets/icons/posts.svg", "assets/icons/reviews.svg", "assets/icons/usuario.svg"
 ];

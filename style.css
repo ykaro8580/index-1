@@ -243,3 +243,8 @@ main { padding-bottom:120px; }
 dialog[data-modo="foto"] .so-musica { display:none; }
 dialog[data-modo="video"] .so-musica { display:none; }
 #campo-imagem[hidden], #campo-video[hidden] { display:none; }
+.otimizador-video { display:grid; gap:7px; margin:0 0 12px; font:600 14px/1.35 'Barlow',sans-serif; }
+#otimizador-video[hidden] { display:none; }
+.otimizador-video button { justify-self:start; padding:8px 14px; background:var(--creme); color:var(--preto); border:2px solid var(--preto); border-radius:999px; font:800 15px 'Barlow Condensed',sans-serif; }
+.otimizador-video button:disabled { opacity:.6; }
+.otimizador-video span { color:#35231d; }
