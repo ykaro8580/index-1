@@ -1,10 +1,9 @@
 /* Service worker do Index.
    - Arquivos do próprio site: rede primeiro (você publica e já vê a mudança), cache só quando está sem internet.
    - Fontes do Google: guardadas na primeira visita online; lamejs local entra no cache na instalação.
-   - A biblioteca de vídeo é guardada no cache quando a pessoa usa o compactador.
    - Tudo o mais passa direto, sem passar por aqui: chamadas ao Apps Script (POST), fotos do Drive, capas do TMDB/Apple.
    Nunca guardamos resposta do servidor de dados, então o feed nunca fica velho. */
-const VERSAO = "index-v15-video-compressor-v2.1.9";
+const VERSAO = "index-v6-mobile-dock-v2.1.2";
 const ESTATICOS = [
     "./", "index.html", "login.html", "feed.html", "reviews.html",
     "style.css", "config.js", "pwa.js", "manifest.json",
