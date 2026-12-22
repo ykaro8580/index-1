@@ -133,6 +133,19 @@ implementada e aguarda conferência depois da publicação.
 - Nenhuma alteração no upload ou no Apps Script. O service worker foi atualizado
   para entregar os novos estilos aos navegadores e ao PWA.
 
+## Versão 2.1.9 — compactação de vídeo no navegador
+
+- O formulário de vídeo oferece a opção de converter o MP4 para H.264/AAC em até
+  720p antes do envio. A conversão roda no aparelho e mostra os tamanhos antes e
+  depois; o arquivo convertido só é usado quando fica menor.
+- A biblioteca Mediabunny é hospedada junto ao site e carregada apenas quando a
+  pessoa escolhe compactar; depois fica disponível no cache do navegador. O fluxo
+  de upload em blocos e os limites de 200 MB e 2 minutos continuam iguais; o Apps
+  Script e o Drive não mudam.
+- Esta versão não adiciona controles próprios ao player do feed. Os vídeos ainda
+  usam a prévia do Drive, cujo iframe não permite ao site controlar os botões
+  internos.
+
 ## Proteções de dados e publicação
 
 - A alteração da coluna `email` é aditiva; não renomeie abas ou colunas atuais.

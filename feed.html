@@ -52,6 +52,10 @@
         <h2 id="novo-titulo">Novo post</h2>
         <label class="campo" id="campo-imagem"><span id="rot-foto">Foto</span><input id="imagem" type="file" accept="image/*"></label>
         <label class="campo" id="campo-video" hidden><span>Vídeo MP4 (até 2 min / 200 MB)</span><input id="video" type="file" accept="video/mp4,.mp4"></label>
+        <div class="otimizador-video" id="otimizador-video" hidden>
+            <button type="button" id="otimizar-video">Reduzir tamanho do vídeo</button>
+            <span id="estado-otimizacao" role="status">A otimização acontece neste aparelho; o arquivo não é enviado para outro serviço.</span>
+        </div>
         <label class="campo so-musica"><span>Música autoral</span><input id="audio" type="file" accept="audio/*"></label>
         <div class="gravador so-musica">
             <button type="button" id="gravar">Gravar agora</button>
@@ -861,6 +865,72 @@ async function enviarVideoEmBlocos(file, legenda, msg) {
     const final = await chamar({ acao: "finalizarUploadVideo", upload_id: inicio.uploadId });
     if (!final.ok) throw new Error(final.erro || "O vídeo foi enviado, mas não foi possível criar o post.");
 }
+let videoOtimizado = null;
+const tamanhoLegivel = (bytes) => bytes < 1024 * 1024
+    ? Math.round(bytes / 1024) + " KB"
+    : (bytes / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+
+$("video").addEventListener("change", () => {
+    videoOtimizado = null;
+    const file = $("video").files[0];
+    $("otimizador-video").hidden = !file;
+    $("estado-otimizacao").textContent = file ? "Arquivo original: " + tamanhoLegivel(file.size) + "." : "";
+    $("otimizar-video").disabled = false;
+});
+
+$("otimizar-video").addEventListener("click", async () => {
+    const original = $("video").files[0];
+    if (!original) return;
+    const botao = $("otimizar-video"), estado = $("estado-otimizacao");
+    botao.disabled = true;
+    estado.textContent = "Preparando o vídeo neste aparelho…";
+    try {
+        const { Input, Output, Conversion, ALL_FORMATS, BlobSource, Mp4OutputFormat, BufferTarget, Quality } =
+            await import("./vendor/mediabunny-1.66.8.min.mjs");
+        const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(original) });
+        const target = new BufferTarget();
+        const output = new Output({ format: new Mp4OutputFormat(), target });
+        const conversion = await Conversion.init({
+            input,
+            output,
+            tracks: "primary",
+            video: async (track) => {
+                const largura = await track.getDisplayWidth(), altura = await track.getDisplayHeight();
+                const escala = Math.min(1, 1280 / Math.max(largura, altura));
+                return {
+                    codec: "avc",
+                    width: Math.max(2, Math.floor(largura * escala / 2) * 2),
+                    height: Math.max(2, Math.floor(altura * escala / 2) * 2),
+                    fit: "contain",
+                    quality: new Quality("medium"),
+                    forceTranscode: true,
+                    hardwareAcceleration: "prefer-hardware"
+                };
+            },
+            audio: { codec: "aac", bitrate: 128_000, forceTranscode: true },
+            showWarnings: false
+        });
+        if (!conversion.isValid) throw new Error("Este aparelho não conseguiu preparar o vídeo para conversão.");
+        conversion.onProgress = (progress) => {
+            estado.textContent = "Reduzindo vídeo… " + Math.round(progress * 100) + "%";
+        };
+        await conversion.execute();
+        if (!target.buffer?.byteLength) throw new Error("A conversão não gerou um arquivo válido.");
+        const resultado = new File([target.buffer], original.name.replace(/\.mp4$/i, "") + "-compactado.mp4", { type: "video/mp4" });
+        if (resultado.size >= original.size) {
+            videoOtimizado = null;
+            estado.textContent = "A conversão terminou, mas não reduziu o tamanho. O arquivo original será usado (" + tamanhoLegivel(original.size) + ").";
+        } else {
+            videoOtimizado = resultado;
+            estado.textContent = tamanhoLegivel(original.size) + " → " + tamanhoLegivel(resultado.size) + " (redução de " + Math.round((1 - resultado.size / original.size) * 100) + "%).";
+        }
+    } catch (err) {
+        videoOtimizado = null;
+        estado.textContent = err?.message || "Não foi possível reduzir este vídeo neste aparelho. O arquivo original continua selecionado.";
+    } finally {
+        botao.disabled = false;
+    }
+});
 const duracaoDoVideo = (file) => new Promise((ok, erro) => {
     const url = URL.createObjectURL(file), video = document.createElement("video");
     video.preload = "metadata";
@@ -987,13 +1057,14 @@ const mimeDoAudio = (file) => MIME_POR_EXTENSAO[file.name.split(".").pop().toLow
 
 $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const foto = $("imagem").files[0], musica = gravacao || $("audio").files[0], video = $("video").files[0];
+    const foto = $("imagem").files[0], musica = gravacao || $("audio").files[0], videoOriginal = $("video").files[0];
+    const video = videoOtimizado || videoOriginal;
     const msg = $("msg");
     const modo = dialogo.dataset.modo;
     if (modo === "foto" && !foto) { msg.textContent = "Escolha uma foto."; return; }
     if (modo === "musica" && !musica) { msg.textContent = "Escolha um arquivo de música ou grave uma."; return; }
     if (modo === "video" && !video) { msg.textContent = "Escolha um vídeo MP4."; return; }
-    if (modo === "video" && !video.name.toLowerCase().endsWith(".mp4")) { msg.textContent = "Por enquanto, envie um arquivo MP4."; return; }
+    if (modo === "video" && !videoOriginal.name.toLowerCase().endsWith(".mp4")) { msg.textContent = "Por enquanto, envie um arquivo MP4."; return; }
     if (video && video.size > 200 * 1024 * 1024) { msg.textContent = "O vídeo passa de 200 MB. Reduza o tamanho do arquivo."; return; }
     if (musica && musica.size > 8 * 1024 * 1024) { msg.textContent = "A música passa de 8 MB. Comprima o arquivo."; return; }
     const mimeAudio = musica ? mimeDoAudio(musica) : "";
@@ -1017,6 +1088,8 @@ $("form").addEventListener("submit", async (e) => {
             if (!r.ok) throw new Error(r.erro);
         }
         $("form").reset();
+        videoOtimizado = null;
+        $("otimizador-video").hidden = true;
         dialogo.close();
         recarregar();
     } catch (err) {
