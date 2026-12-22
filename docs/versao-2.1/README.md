@@ -122,6 +122,17 @@ implementada e aguarda conferência depois da publicação.
   enquadramento 4:3 também foi conferido no desktop antes da publicação.
 - O service worker recebe uma chave nova para atualizar a interface instalada.
 
+## Versão 2.1.8 — mais altura para controles no celular
+
+- O iframe do Drive continua sendo usado, preservando a reprodução que foi
+  validada no post real. O quadro passa de 4:3 para 1:1 em telas de celular; no
+  desktop, permanece 4:3.
+- A altura adicional pode evitar que os controles inferiores do player fiquem
+  cortados. A posição da barra de progresso, desenhada pelo próprio Drive,
+  continua fora do controle da página.
+- Nenhuma alteração no upload ou no Apps Script. O service worker foi atualizado
+  para entregar os novos estilos aos navegadores e ao PWA.
+
 ## Proteções de dados e publicação
 
 - A alteração da coluna `email` é aditiva; não renomeie abas ou colunas atuais.
