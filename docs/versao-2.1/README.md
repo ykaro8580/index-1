@@ -119,6 +119,12 @@ implementada e aguarda conferência depois da publicação.
   página não consegue reposicionar seus controles internos com CSS. O resultado
   ainda precisa ser conferido com um vídeo real no celular e no PC.
 
+### Ensaio seguinte: 1:1 no celular
+
+- Mantém 4:3 no desktop e testa 1:1 em tela móvel, para dar mais altura e ver se
+  os controles inferiores do iframe deixam de ficar cortados. A barra de busca
+  interna do Drive pode continuar no alto; a página não controla essa posição.
+
 ## Proteções de dados e publicação
 
 - A alteração da coluna `email` é aditiva; não renomeie abas ou colunas atuais.
