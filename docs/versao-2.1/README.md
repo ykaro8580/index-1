@@ -113,8 +113,8 @@ implementada e aguarda conferência depois da publicação.
 - A tentativa com o elemento HTML `video` foi retirada da branch de teste porque
   o navegador não conseguiu reproduzir o endereço direto do Drive.
 - O player voltou ao iframe original `/preview`. O parâmetro `rm=minimal` tenta
-  reduzir os controles extras do Drive; no celular, o quadro fica mais alto
-  (proporção 4:3) para comparar o enquadramento com o desktop (16:9).
+  reduzir os controles extras do Drive. O quadro fica em 4:3 tanto no celular
+  quanto no desktop, para dar altura suficiente à interface do player.
 - Esta é uma tentativa visual. O player do iframe pertence ao Drive, então a
   página não consegue reposicionar seus controles internos com CSS. O resultado
   ainda precisa ser conferido com um vídeo real no celular e no PC.
