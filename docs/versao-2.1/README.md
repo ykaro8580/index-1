@@ -54,6 +54,74 @@
 A correção desktop está pronta. A proteção para o primeiro acesso mobile está
 implementada e aguarda conferência depois da publicação.
 
+## Versão 2.1.3 — publicação de vídeos
+
+- A branch `desenvolvimento-base` ganhou uma opção de publicação de vídeo MP4,
+  com limite de 15 MB e duração máxima de 120 segundos, validada no navegador e
+  novamente no Apps Script pelo cabeçalho de duração do MP4.
+- Os arquivos ficam na subpasta `RedeSocial/Videos`; a aba `Posts` recebe a
+  coluna `video_id` ao fim, sem deslocar os campos existentes. Posts antigos
+  continuam sem vídeo e são lidos normalmente.
+- O feed usa o player de prévia do Drive. O arquivo é compartilhado com acesso
+  por link, seguindo o comportamento já usado para fotos e músicas.
+- O Apps Script recebeu a versão 12 na implantação pública existente; o endereço
+  da API foi mantido. O site foi publicado na branch `main` e a tag `v2.1.3`
+  identifica esta atualização.
+- O teste local confirmou aceitação aos 120 segundos, rejeição acima de 120
+  segundos e acima de 15 MB, além da leitura normal de posts antigos sem vídeo.
+- Uma chamada sem sessão válida ao endpoint publicado foi recusada corretamente.
+  O envio de um arquivo real pelo celular ainda deve ser conferido no site.
+
+## Versão 2.1.4 — limite de 200 MB
+
+- O envio de vídeos passa a usar blocos de 4 MB encaminhados ao upload retomável
+  do Drive, evitando uma única requisição Base64 com o arquivo inteiro.
+- O limite de tamanho passa a 200 MB. A duração continua limitada a 2 minutos;
+  o servidor confere o cabeçalho MP4 enquanto os blocos são enviados.
+- Posts antigos e clientes da v2.1.3 continuam compatíveis; o endpoint antigo
+  de vídeo ainda aceita arquivos de até 15 MB.
+- O Apps Script recebeu a versão 14 na implantação pública existente, sem mudar
+  o endereço da API. O site acompanha na branch `main` e na tag `v2.1.4`.
+- O envio em blocos foi simulado localmente com MP4 acima de 15 MB; 120 segundos
+  passam, 121 segundos são recusados e arquivos acima de 200 MB são recusados.
+- O endpoint publicado reconheceu a nova ação e recusou uma sessão inválida.
+  Ainda falta conferir um vídeo real pelo site.
+
+## Versão 2.1.5 — ajuste do player de vídeo
+
+- O feed passa a usar o player nativo do navegador para os vídeos do Drive. Isso
+  tira a barra de controles do iframe do Drive e a posiciona na parte inferior,
+  além de dimensionar o quadro pela proporção real do vídeo.
+- Se o navegador não conseguir carregar o arquivo como mídia, o post oferece
+  um link para abrir o vídeo no Drive.
+- O Apps Script e as abas da planilha não mudam; os IDs dos vídeos existentes
+  continuam sendo usados. O service worker recebe uma nova versão para atualizar
+  os arquivos do site instalado.
+
+## Versão 2.1.6 — endereço de mídia do Drive
+
+- A primeira versão do player nativo usou uma URL de download do Drive que falhou
+  no vídeo real. O endereço foi trocado pelo endpoint de mídia `drive.usercontent`
+  com confirmação de download, mantendo o player nativo e seus controles abaixo.
+- Se o Drive ou o navegador ainda impedir a reprodução direta, o post mantém o
+  link de contingência para abrir o arquivo no Drive.
+- Nenhum dado foi migrado e o Apps Script não mudou. A publicação atualiza a
+  versão do service worker para substituir os arquivos em cache.
+
+## Versão 2.1.7 — player de vídeo com enquadramento ajustado
+
+- O feed usa novamente o iframe de prévia do Drive, que reproduziu os vídeos
+  existentes no teste. A tentativa com o elemento HTML `video` e o link direto
+  foi descartada porque o navegador não conseguiu carregar o arquivo.
+- O parâmetro `rm=minimal` pede uma interface reduzida. O quadro passou a usar
+  proporção 4:3 no celular e no desktop, para evitar que os controles inferiores
+  do Drive sejam cortados no desktop.
+- O upload mantém o limite de 200 MB e 2 minutos e grava os arquivos em
+  `RedeSocial/Videos`. O Apps Script não precisou mudar nesta versão.
+- O teste local com o feed real mostrou o vídeo reproduzindo no celular; o
+  enquadramento 4:3 também foi conferido no desktop antes da publicação.
+- O service worker recebe uma chave nova para atualizar a interface instalada.
+
 ## Proteções de dados e publicação
 
 - A alteração da coluna `email` é aditiva; não renomeie abas ou colunas atuais.

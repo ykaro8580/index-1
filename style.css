@@ -76,6 +76,8 @@ main { width:min(520px, 100%); margin:0 auto; padding:28px 16px 70px; display:fl
 .data { font:800 12px 'Barlow', sans-serif; text-transform:uppercase; letter-spacing:.1em; }
 .foto { display:block; width:100%; aspect-ratio:1; object-fit:cover; border:3px solid var(--preto); border-radius:6px; }
 .post:nth-of-type(3n) .foto { border-color:var(--creme); }
+.video-drive { display:block; width:100%; aspect-ratio:4/3; border:3px solid var(--preto); border-radius:6px; background:var(--preto); }
+.post:nth-of-type(3n) .video-drive { border-color:var(--creme); }
 .titulo { margin-top:16px; font-size:40px; }
 .legenda { margin-top:8px; font-weight:600; }
 
@@ -238,3 +240,5 @@ main { padding-bottom:120px; }
     .fab-menu { bottom:calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 dialog[data-modo="foto"] .so-musica { display:none; }
+dialog[data-modo="video"] .so-musica { display:none; }
+#campo-imagem[hidden], #campo-video[hidden] { display:none; }

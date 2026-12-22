@@ -33,6 +33,7 @@
     <button type="button" data-tipo="review">Review</button>
     <button type="button" data-tipo="foto">Foto</button>
     <button type="button" data-tipo="musica">Música</button>
+    <button type="button" data-tipo="video">Vídeo</button>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Criar" aria-expanded="false" aria-controls="fab-menu">+</button>
 
@@ -49,7 +50,8 @@
 <dialog id="dialogo">
     <form id="form">
         <h2 id="novo-titulo">Novo post</h2>
-        <label class="campo"><span id="rot-foto">Foto</span><input id="imagem" type="file" accept="image/*"></label>
+        <label class="campo" id="campo-imagem"><span id="rot-foto">Foto</span><input id="imagem" type="file" accept="image/*"></label>
+        <label class="campo" id="campo-video" hidden><span>Vídeo MP4 (até 2 min / 200 MB)</span><input id="video" type="file" accept="video/mp4,.mp4"></label>
         <label class="campo so-musica"><span>Música autoral</span><input id="audio" type="file" accept="audio/*"></label>
         <div class="gravador so-musica">
             <button type="button" id="gravar">Gravar agora</button>
@@ -390,7 +392,16 @@ function cartao(p) {
     topo.append(quem, el("time", "data", formatarData(p.criado_em)));
     a.append(topo);
 
-    if (p.audio) {
+    if (p.video) {
+        const video = document.createElement("iframe");
+        video.className = "video-drive";
+        video.src = "https://drive.google.com/file/d/" + encodeURIComponent(p.video) + "/preview?rm=minimal";
+        video.title = "Vídeo publicado por @" + p.usuario;
+        video.loading = "lazy";
+        video.allow = "autoplay; fullscreen";
+        video.allowFullscreen = true;
+        a.append(video);
+    } else if (p.audio) {
         const disco = el("div", "disco"), vinil = el("div", "vinil"), rotulo = el("span", "rotulo");
         if (p.imagem) {
             const i = new Image();
@@ -815,9 +826,11 @@ async function carregar() {
 const dialogo = $("dialogo");
 function abrirNovo(modo) {
     dialogo.dataset.modo = modo;
-    $("novo-titulo").textContent = modo === "foto" ? "Nova foto" : "Nova música";
-    $("rot-foto").textContent = modo === "foto" ? "Foto" : "Capa (opcional)";
+    $("novo-titulo").textContent = modo === "foto" ? "Nova foto" : modo === "video" ? "Novo vídeo" : "Nova música";
+    $("rot-foto").textContent = modo === "musica" ? "Capa (opcional)" : "Foto";
     $("form").reset();
+    $("campo-imagem").hidden = modo === "video";
+    $("campo-video").hidden = modo !== "video";
     limparGravacao();
     $("msg").textContent = "";
     dialogo.showModal();
@@ -829,6 +842,31 @@ const lerBase64 = (file) => new Promise((ok, erro) => {
     r.onload = () => ok(r.result.split(",")[1]);
     r.onerror = () => erro(new Error("Não foi possível ler o arquivo."));
     r.readAsDataURL(file);
+});
+async function enviarVideoEmBlocos(file, legenda, msg) {
+    const inicio = await chamar({ acao: "iniciarUploadVideo", tamanho: file.size, mime: "video/mp4", legenda });
+    if (!inicio.ok) throw new Error(inicio.erro || "Não foi possível iniciar o envio do vídeo.");
+    let offset = 0;
+    while (offset < file.size) {
+        const fim = Math.min(offset + inicio.bloco, file.size);
+        const dados = await lerBase64(file.slice(offset, fim));
+        const parte = await chamar({ acao: "enviarChunkVideo", upload_id: inicio.uploadId, offset, dados });
+        if (!parte.ok) throw new Error(parte.erro || "Não foi possível enviar uma parte do vídeo.");
+        if (!Number.isSafeInteger(parte.offset) || parte.offset <= offset || parte.offset > fim) {
+            throw new Error("O envio não avançou corretamente. Tente novamente.");
+        }
+        offset = parte.offset;
+        msg.textContent = "Enviando vídeo… " + Math.floor(offset / file.size * 100) + "%";
+    }
+    const final = await chamar({ acao: "finalizarUploadVideo", upload_id: inicio.uploadId });
+    if (!final.ok) throw new Error(final.erro || "O vídeo foi enviado, mas não foi possível criar o post.");
+}
+const duracaoDoVideo = (file) => new Promise((ok, erro) => {
+    const url = URL.createObjectURL(file), video = document.createElement("video");
+    video.preload = "metadata";
+    video.onloadedmetadata = () => { URL.revokeObjectURL(url); ok(video.duration); };
+    video.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Não foi possível ler a duração do vídeo.")); };
+    video.src = url;
 });
 // reduz a foto para 1080 px e converte para jpg antes de enviar
 const reduzirFoto = (file) => new Promise((ok, erro) => {
@@ -949,11 +987,14 @@ const mimeDoAudio = (file) => MIME_POR_EXTENSAO[file.name.split(".").pop().toLow
 
 $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const foto = $("imagem").files[0], musica = gravacao || $("audio").files[0];
+    const foto = $("imagem").files[0], musica = gravacao || $("audio").files[0], video = $("video").files[0];
     const msg = $("msg");
     const modo = dialogo.dataset.modo;
     if (modo === "foto" && !foto) { msg.textContent = "Escolha uma foto."; return; }
     if (modo === "musica" && !musica) { msg.textContent = "Escolha um arquivo de música ou grave uma."; return; }
+    if (modo === "video" && !video) { msg.textContent = "Escolha um vídeo MP4."; return; }
+    if (modo === "video" && !video.name.toLowerCase().endsWith(".mp4")) { msg.textContent = "Por enquanto, envie um arquivo MP4."; return; }
+    if (video && video.size > 200 * 1024 * 1024) { msg.textContent = "O vídeo passa de 200 MB. Reduza o tamanho do arquivo."; return; }
     if (musica && musica.size > 8 * 1024 * 1024) { msg.textContent = "A música passa de 8 MB. Comprima o arquivo."; return; }
     const mimeAudio = musica ? mimeDoAudio(musica) : "";
     if (musica && !mimeAudio.startsWith("audio/")) {
@@ -963,13 +1004,18 @@ $("form").addEventListener("submit", async (e) => {
     $("postar").disabled = true;
     msg.textContent = "Enviando…";
     try {
-        const r = await chamar({
-            acao: "postar",
-            titulo: $("titulo-post").value, legenda: $("legenda-post").value,
-            imagem: foto ? await reduzirFoto(foto) : "", imagem_mime: "image/jpeg",
-            audio: musica ? await lerBase64(musica) : "", audio_mime: mimeAudio
-        });
-        if (!r.ok) throw new Error(r.erro);
+        if (video && await duracaoDoVideo(video) > 120) throw new Error("O vídeo deve ter no máximo 2 minutos.");
+        if (video) {
+            await enviarVideoEmBlocos(video, $("legenda-post").value, msg);
+        } else {
+            const r = await chamar({
+                acao: "postar",
+                titulo: $("titulo-post").value, legenda: $("legenda-post").value,
+                imagem: foto ? await reduzirFoto(foto) : "", imagem_mime: "image/jpeg",
+                audio: musica ? await lerBase64(musica) : "", audio_mime: mimeAudio
+            });
+            if (!r.ok) throw new Error(r.erro);
+        }
         $("form").reset();
         dialogo.close();
         recarregar();
@@ -1090,7 +1136,7 @@ if (token) {
 }
 // vindo da página de reviews: já abre o que foi escolhido no botão +
 const novoParam = new URLSearchParams(location.search).get("novo");
-if (["foto", "musica", "review"].includes(novoParam)) { history.replaceState(null, "", "feed.html"); criar(novoParam); }
+if (["foto", "musica", "video", "review"].includes(novoParam)) { history.replaceState(null, "", "feed.html"); criar(novoParam); }
 </script>
 </body>
 </html>
