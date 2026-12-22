@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "index-video-r2",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-22",
+  "workers_dev": true,
+  "r2_buckets": [
+    {
+      "binding": "VIDEOS",
+      "bucket_name": "index-videos"
+    }
+  ]
+}

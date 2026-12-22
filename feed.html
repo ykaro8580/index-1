@@ -33,6 +33,7 @@
     <button type="button" data-tipo="review">Review</button>
     <button type="button" data-tipo="foto">Foto</button>
     <button type="button" data-tipo="musica">Música</button>
+    <button type="button" data-tipo="video">Vídeo</button>
 </div>
 <button type="button" class="fab" id="fab" aria-label="Criar" aria-expanded="false" aria-controls="fab-menu">+</button>
 
@@ -50,6 +51,11 @@
     <form id="form">
         <h2 id="novo-titulo">Novo post</h2>
         <label class="campo"><span id="rot-foto">Foto</span><input id="imagem" type="file" accept="image/*"></label>
+        <label class="campo" id="campo-video" hidden><span>Vídeo MP4 (até 2 min / 200 MB)</span><input id="video" type="file" accept="video/mp4,.mp4"></label>
+        <div class="otimizador-video" id="otimizador-video" hidden>
+            <button type="button" id="otimizar-video">Reduzir tamanho do vídeo</button>
+            <span id="estado-otimizacao" role="status"></span>
+        </div>
         <label class="campo so-musica"><span>Música autoral</span><input id="audio" type="file" accept="audio/*"></label>
         <div class="gravador so-musica">
             <button type="button" id="gravar">Gravar agora</button>
@@ -412,6 +418,18 @@ function cartao(p) {
         i.loading = "lazy";
         a.append(i);
     }
+    if (p.video) {
+        if (p.video_storage === "r2" && p.video_url) a.append(criarPlayerR2(p));
+        else if (p.video_storage !== "r2") {
+            const video = el("iframe", "video-drive");
+            video.src = "https://drive.google.com/file/d/" + encodeURIComponent(p.video) + "/preview?rm=minimal";
+            video.title = "Vídeo publicado por @" + p.usuario;
+            video.loading = "lazy";
+            video.allow = "autoplay; fullscreen";
+            video.allowFullscreen = true;
+            a.append(video);
+        } else a.append(el("p", "video-erro", "O player deste vídeo não está configurado."));
+    }
     if (p.titulo) a.append(el("h2", "titulo", p.titulo));
     if (p.legenda) a.append(el("p", "legenda", p.legenda));
 
@@ -443,6 +461,69 @@ function cartao(p) {
         rodape.append(apagar);
     }
     return a;
+}
+
+function criarPlayerR2(post) {
+    const player = el("section", "player-r2");
+    player.setAttribute("aria-label", "Player do vídeo de @" + post.usuario);
+    const video = el("video", "player-r2-video");
+    video.src = post.video_url;
+    video.preload = "metadata";
+    video.playsInline = true;
+    video.crossOrigin = "anonymous";
+    video.setAttribute("aria-label", "Vídeo publicado por @" + post.usuario);
+    const barra = el("input", "player-r2-seek");
+    barra.type = "range"; barra.min = "0"; barra.max = "1000"; barra.value = "0";
+    barra.setAttribute("aria-label", "Posição do vídeo");
+    const controles = el("div", "player-r2-controls");
+    const tocar = el("button", "player-r2-botao player-r2-play", "▶");
+    tocar.type = "button"; tocar.setAttribute("aria-label", "Reproduzir vídeo");
+    const voltar = el("button", "player-r2-botao", "−10");
+    voltar.type = "button"; voltar.setAttribute("aria-label", "Voltar 10 segundos");
+    const avancar = el("button", "player-r2-botao", "+10");
+    avancar.type = "button"; avancar.setAttribute("aria-label", "Avançar 10 segundos");
+    const tempo = el("span", "player-r2-tempo", "0:00 / 0:00");
+    const volume = el("input", "player-r2-volume");
+    volume.type = "range"; volume.min = "0"; volume.max = "1"; volume.step = "0.05"; volume.value = "1";
+    volume.setAttribute("aria-label", "Volume do vídeo");
+    const ajustes = el("button", "player-r2-botao player-r2-settings", "⚙");
+    ajustes.type = "button"; ajustes.setAttribute("aria-label", "Configurações do vídeo"); ajustes.setAttribute("aria-expanded", "false");
+    const telaCheia = el("button", "player-r2-botao", "⛶");
+    telaCheia.type = "button"; telaCheia.setAttribute("aria-label", "Tela cheia");
+    const menu = el("div", "player-r2-menu"); menu.hidden = true;
+    const velocidadeLabel = el("label", "player-r2-vel-label", "Velocidade");
+    const velocidade = el("select", "player-r2-speed");
+    [["0.5", "0,5×"], ["0.75", "0,75×"], ["1", "Normal"], ["1.25", "1,25×"], ["1.5", "1,5×"], ["2", "2×"]].forEach(([valor, rotulo]) => {
+        const opcao = el("option", "", rotulo); opcao.value = valor; velocidade.append(opcao);
+    });
+    velocidadeLabel.append(velocidade); menu.append(velocidadeLabel);
+    const atualizar = () => {
+        const duracao = Number.isFinite(video.duration) ? video.duration : 0;
+        barra.value = duracao ? String(Math.round(video.currentTime / duracao * 1000)) : "0";
+        tempo.textContent = rotuloTempo(video.currentTime || 0) + " / " + rotuloTempo(duracao);
+        tocar.textContent = video.paused ? "▶" : "Ⅱ";
+        tocar.setAttribute("aria-label", video.paused ? "Reproduzir vídeo" : "Pausar vídeo");
+    };
+    tocar.addEventListener("click", () => { if (video.paused) video.play().catch(() => {}); else video.pause(); });
+    voltar.addEventListener("click", () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+    avancar.addEventListener("click", () => { video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); });
+    barra.addEventListener("input", () => { if (video.duration) video.currentTime = Number(barra.value) / 1000 * video.duration; });
+    volume.addEventListener("input", () => { video.volume = Number(volume.value); video.muted = video.volume === 0; });
+    ajustes.addEventListener("click", () => { menu.hidden = !menu.hidden; ajustes.setAttribute("aria-expanded", String(!menu.hidden)); });
+    velocidade.addEventListener("change", () => { video.playbackRate = Number(velocidade.value); });
+    telaCheia.addEventListener("click", () => {
+        if (document.fullscreenElement) document.exitFullscreen?.();
+        else player.requestFullscreen?.();
+    });
+    ["loadedmetadata", "timeupdate", "play", "pause", "ended", "volumechange"].forEach((evento) => video.addEventListener(evento, atualizar));
+    video.addEventListener("error", () => {
+        const erro = el("p", "video-erro", "Não foi possível reproduzir este vídeo.");
+        const abrir = el("a", "video-abrir", "Abrir vídeo"); abrir.href = post.video_url; abrir.target = "_blank"; abrir.rel = "noopener";
+        player.append(erro, abrir);
+    }, { once: true });
+    controles.append(tocar, voltar, avancar, tempo, volume, ajustes, telaCheia);
+    player.append(video, barra, controles, menu);
+    return player;
 }
 
 /* ---------- perfil ---------- */
@@ -815,9 +896,13 @@ async function carregar() {
 const dialogo = $("dialogo");
 function abrirNovo(modo) {
     dialogo.dataset.modo = modo;
-    $("novo-titulo").textContent = modo === "foto" ? "Nova foto" : "Nova música";
+    $("novo-titulo").textContent = modo === "foto" ? "Nova foto" : modo === "video" ? "Novo vídeo" : "Nova música";
     $("rot-foto").textContent = modo === "foto" ? "Foto" : "Capa (opcional)";
     $("form").reset();
+    videoOtimizado = null;
+    $("otimizador-video").hidden = true;
+    $("campo-video").hidden = modo !== "video";
+    $("imagem").closest(".campo").hidden = modo === "video";
     limparGravacao();
     $("msg").textContent = "";
     dialogo.showModal();
@@ -830,6 +915,90 @@ const lerBase64 = (file) => new Promise((ok, erro) => {
     r.onerror = () => erro(new Error("Não foi possível ler o arquivo."));
     r.readAsDataURL(file);
 });
+let videoOtimizado = null;
+const tamanhoLegivel = (bytes) => bytes < 1024 * 1024
+    ? Math.round(bytes / 1024) + " KB"
+    : (bytes / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+const duracaoDoVideo = (file) => new Promise((ok, erro) => {
+    const url = URL.createObjectURL(file), video = document.createElement("video");
+    video.preload = "metadata";
+    video.onloadedmetadata = () => { URL.revokeObjectURL(url); ok(video.duration); };
+    video.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Não foi possível ler a duração do vídeo.")); };
+    video.src = url;
+});
+
+$("video").addEventListener("change", () => {
+    videoOtimizado = null;
+    const file = $("video").files[0];
+    $("otimizador-video").hidden = !file;
+    $("estado-otimizacao").textContent = file ? "Arquivo original: " + tamanhoLegivel(file.size) + "." : "";
+});
+
+$("otimizar-video").addEventListener("click", async () => {
+    const original = $("video").files[0];
+    if (!original) return;
+    const botao = $("otimizar-video"), estado = $("estado-otimizacao");
+    botao.disabled = true;
+    estado.textContent = "Preparando o vídeo neste aparelho…";
+    try {
+        const { Input, Output, Conversion, ALL_FORMATS, BlobSource, Mp4OutputFormat, BufferTarget, Quality } =
+            await import("./vendor/mediabunny-1.66.8.min.mjs");
+        const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(original) });
+        const target = new BufferTarget();
+        const output = new Output({ format: new Mp4OutputFormat(), target });
+        const conversion = await Conversion.init({
+            input, output, tracks: "primary",
+            video: async (track) => {
+                const largura = await track.getDisplayWidth(), altura = await track.getDisplayHeight();
+                const escala = Math.min(1, 1280 / Math.max(largura, altura));
+                return {
+                    codec: "avc", width: Math.max(2, Math.floor(largura * escala / 2) * 2),
+                    height: Math.max(2, Math.floor(altura * escala / 2) * 2), fit: "contain",
+                    quality: new Quality("medium"), forceTranscode: true, hardwareAcceleration: "prefer-hardware"
+                };
+            },
+            audio: { codec: "aac", bitrate: 128_000, forceTranscode: true }, showWarnings: false
+        });
+        if (!conversion.isValid) throw new Error("Este aparelho não conseguiu preparar o vídeo para conversão.");
+        conversion.onProgress = (progress) => { estado.textContent = "Reduzindo vídeo… " + Math.round(progress * 100) + "%"; };
+        await conversion.execute();
+        if (!target.buffer?.byteLength) throw new Error("A conversão não gerou um arquivo válido.");
+        const resultado = new File([target.buffer], original.name.replace(/\.mp4$/i, "") + "-compactado.mp4", { type: "video/mp4" });
+        if (resultado.size >= original.size) {
+            videoOtimizado = null;
+            estado.textContent = "A conversão não reduziu o tamanho; o original será enviado (" + tamanhoLegivel(original.size) + ").";
+        } else {
+            videoOtimizado = resultado;
+            estado.textContent = tamanhoLegivel(original.size) + " → " + tamanhoLegivel(resultado.size) + " (redução de " + Math.round((1 - resultado.size / original.size) * 100) + "%).";
+        }
+    } catch (err) {
+        videoOtimizado = null;
+        estado.textContent = err?.message || "Não foi possível reduzir este vídeo neste aparelho. O original continua selecionado.";
+    } finally { botao.disabled = false; }
+});
+
+async function enviarVideoR2(file, legenda, msg) {
+    const inicio = await chamar({ acao: "iniciarUploadR2", tamanho: file.size, mime: "video/mp4", legenda });
+    if (!inicio.ok) throw new Error(inicio.erro || "Não foi possível iniciar o envio do vídeo.");
+    const partes = [], total = Math.ceil(file.size / inicio.partSize);
+    for (let numero = 1; numero <= total; numero++) {
+        const inicioByte = (numero - 1) * inicio.partSize;
+        const resposta = await fetch(inicio.worker + "/upload/" + encodeURIComponent(inicio.ticket) + "/" + numero, {
+            method: "PUT", headers: { "Content-Type": "application/octet-stream" },
+            body: file.slice(inicioByte, Math.min(file.size, inicioByte + inicio.partSize))
+        });
+        let resultado;
+        try { resultado = await resposta.json(); } catch (_err) { resultado = null; }
+        if (!resposta.ok || !resultado?.ok || resultado.partNumber !== numero || !resultado.etag) {
+            throw new Error(resultado?.erro || "O armazenamento recusou uma parte do vídeo. Tente novamente.");
+        }
+        partes.push({ partNumber: numero, etag: resultado.etag });
+        msg.textContent = "Enviando vídeo… " + Math.floor(numero / total * 100) + "%";
+    }
+    msg.textContent = "Validando e publicando o vídeo…";
+    const final = await chamar({ acao: "finalizarUploadR2", upload_id: inicio.uploadId, partes });
+    if (!final.ok) throw new Error(final.erro || "Não foi possível concluir a publicação do vídeo.");
+}
 // reduz a foto para 1080 px e converte para jpg antes de enviar
 const reduzirFoto = (file) => new Promise((ok, erro) => {
     const img = new Image();
@@ -950,10 +1119,14 @@ const mimeDoAudio = (file) => MIME_POR_EXTENSAO[file.name.split(".").pop().toLow
 $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const foto = $("imagem").files[0], musica = gravacao || $("audio").files[0];
+    const videoOriginal = $("video").files[0], video = videoOtimizado || videoOriginal;
     const msg = $("msg");
     const modo = dialogo.dataset.modo;
     if (modo === "foto" && !foto) { msg.textContent = "Escolha uma foto."; return; }
     if (modo === "musica" && !musica) { msg.textContent = "Escolha um arquivo de música ou grave uma."; return; }
+    if (modo === "video" && !videoOriginal) { msg.textContent = "Escolha um vídeo MP4."; return; }
+    if (modo === "video" && !videoOriginal.name.toLowerCase().endsWith(".mp4")) { msg.textContent = "Por enquanto, envie um arquivo MP4."; return; }
+    if (modo === "video" && video.size > 200 * 1024 * 1024) { msg.textContent = "O vídeo passa de 200 MB. Reduza o tamanho antes de enviar."; return; }
     if (musica && musica.size > 8 * 1024 * 1024) { msg.textContent = "A música passa de 8 MB. Comprima o arquivo."; return; }
     const mimeAudio = musica ? mimeDoAudio(musica) : "";
     if (musica && !mimeAudio.startsWith("audio/")) {
@@ -963,14 +1136,21 @@ $("form").addEventListener("submit", async (e) => {
     $("postar").disabled = true;
     msg.textContent = "Enviando…";
     try {
-        const r = await chamar({
-            acao: "postar",
-            titulo: $("titulo-post").value, legenda: $("legenda-post").value,
-            imagem: foto ? await reduzirFoto(foto) : "", imagem_mime: "image/jpeg",
-            audio: musica ? await lerBase64(musica) : "", audio_mime: mimeAudio
-        });
-        if (!r.ok) throw new Error(r.erro);
+        if (modo === "video") {
+            if (await duracaoDoVideo(video) > 120) throw new Error("O vídeo deve ter no máximo 2 minutos.");
+            await enviarVideoR2(video, $("legenda-post").value, msg);
+        } else {
+            const r = await chamar({
+                acao: "postar",
+                titulo: $("titulo-post").value, legenda: $("legenda-post").value,
+                imagem: foto ? await reduzirFoto(foto) : "", imagem_mime: "image/jpeg",
+                audio: musica ? await lerBase64(musica) : "", audio_mime: mimeAudio
+            });
+            if (!r.ok) throw new Error(r.erro);
+        }
         $("form").reset();
+        videoOtimizado = null;
+        $("otimizador-video").hidden = true;
         dialogo.close();
         recarregar();
     } catch (err) {
@@ -1090,7 +1270,7 @@ if (token) {
 }
 // vindo da página de reviews: já abre o que foi escolhido no botão +
 const novoParam = new URLSearchParams(location.search).get("novo");
-if (["foto", "musica", "review"].includes(novoParam)) { history.replaceState(null, "", "feed.html"); criar(novoParam); }
+if (["foto", "musica", "video", "review"].includes(novoParam)) { history.replaceState(null, "", "feed.html"); criar(novoParam); }
 </script>
 </body>
 </html>

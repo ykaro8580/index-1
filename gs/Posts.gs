@@ -40,9 +40,12 @@ function postsComExtras(posts, eu, perfisExistentes) {
   return posts.map(p => {
     const id = String(p.id);
     const dele = curtidas.filter(c => String(c.post_id) === id);
+    const videoStorage = String(p.video_storage || (p.video_id ? 'drive' : ''));
     return {
       id, usuario: String(p.usuario), tipo: p.tipo, titulo: p.titulo, legenda: p.legenda,
       imagem: String(p.imagem_id || ''), audio: String(p.audio_id || ''), criado_em: p.criado_em,
+      video: String(p.video_id || ''), video_storage: videoStorage,
+      video_url: videoStorage === 'r2' ? urlVideoR2_(p.video_id) : '',
       curtidas: dele.length,
       curti: dele.some(c => String(c.usuario_id) === String(eu.id)),
       comentarios: coment.filter(c => String(c.post_id) === id).length,
@@ -127,14 +130,36 @@ function apagar(d) {
   if (i < 0) return { ok: false, erro: 'Post não encontrado.' };
   const post = p.linhas[i];
   if (String(post.usuario_id) !== String(eu.id)) return { ok: false, erro: 'Você só pode apagar os seus posts.' };
+  if (String(post.video_storage || '') === 'r2' && post.video_id) {
+    try { apagarVideoR2_(post.video_id); }
+    catch (err) { return { ok: false, erro: 'Não consegui remover o vídeo do armazenamento. O post continua publicado.' }; }
+  }
   ['Curtidas', 'Comentarios', 'Playlist'].forEach(nome => removerLinhas(nome, 'post_id', d.post_id));
   removerLinhas('PlaylistItens', 'ref', d.post_id);
-  [post.imagem_id, post.audio_id].forEach(id => {
+  [post.imagem_id, post.audio_id, String(post.video_storage || '') === 'r2' ? '' : post.video_id].forEach(id => {
     if (!id) return;
     try { DriveApp.getFileById(String(id)).setTrashed(true); } catch (err) {}
   });
   p.aba.deleteRow(i + 2);
   return { ok: true };
+}
+
+function garantirColunasVideoPosts_(aba) {
+  if (!aba) throw new Error('A aba Posts não foi encontrada.');
+  if (aba.getLastRow() === 0) aba.appendRow(ABAS.Posts);
+  let cabecalhos = aba.getRange(1, 1, 1, Math.max(aba.getLastColumn(), 1)).getDisplayValues()[0].map(v => String(v).trim());
+  ['video_id', 'video_storage'].forEach(nome => {
+    if (cabecalhos.indexOf(nome) >= 0) return;
+    const indice = cabecalhos.length;
+    if (indice >= aba.getMaxColumns()) aba.insertColumnAfter(aba.getMaxColumns());
+    aba.getRange(1, indice + 1).setNumberFormat('@').setValue(nome);
+    cabecalhos.push(nome);
+  });
+  ['video_id', 'video_storage'].forEach(nome => {
+    const indice = cabecalhos.indexOf(nome);
+    aba.getRange(1, indice + 1, aba.getMaxRows(), 1).setNumberFormat('@');
+  });
+  return cabecalhos;
 }
 
 // entrega a música em base64: o site monta o áudio a partir disso (o link direto do Drive bloqueia o player)
